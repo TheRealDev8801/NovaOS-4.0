@@ -1,0 +1,31 @@
+name: Build NovaOS ARM64 image (experimental)
+
+on:
+  workflow_dispatch:
+    inputs:
+      edition:
+        description: Edition (gaming is x86_64 only)
+        type: choice
+        default: server
+        options: [server, desktop]
+      version:
+        description: Version label
+        default: "4.0"
+
+jobs:
+  build-arm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-user-static binfmt-support libarchive-tools gdisk dosfstools e2fsprogs xz-utils curl
+      - name: Build the image
+        run: sudo bash build/build-arm-image.sh "${{ github.event.inputs.edition }}" "${{ github.event.inputs.version }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: novaos-arm64-${{ github.event.inputs.edition }}
+          path: out/*
+          retention-days: 14

@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=NovaOS (Lite)
+Comment=NovaOS on labwc with software rendering (no 3D needed)
+Exec=/usr/local/bin/nova-session --lite
+Type=Application
+DesktopNames=NovaOS

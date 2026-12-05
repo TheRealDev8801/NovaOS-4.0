@@ -73,7 +73,7 @@ echo "== NovaOS identity, theme and tools =="
 rm -f /mnt/etc/os-release
 for f in /etc/os-release /etc/issue /usr/local/bin/nova /usr/local/bin/nova-drivers /usr/local/bin/nova-session /usr/local/bin/nova-startup \
          /usr/local/bin/nova-menu /usr/local/bin/nova-control /usr/local/bin/nova-welcome \
-         /usr/share/wayland-sessions/nova.desktop /etc/systemd/system/nova-firewall-setup.service; do
+         /usr/share/wayland-sessions/nova.desktop /usr/share/wayland-sessions/nova-lite.desktop /etc/systemd/system/nova-firewall-setup.service; do
   mkdir -p "/mnt$(dirname "$f")"; cp -a "$f" "/mnt$f"
 done
 mkdir -p /mnt/usr/share/plymouth/themes; cp -a /usr/share/plymouth/themes/nova /mnt/usr/share/plymouth/themes/

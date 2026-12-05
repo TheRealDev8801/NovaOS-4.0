@@ -32,6 +32,9 @@ cp -a "$HERE/overlay/common/." "$PROFILE/airootfs/"
 mkdir -p "$PROFILE/airootfs/usr/local/share/nova"
 cp -a "$HERE/packages" "$PROFILE/airootfs/usr/local/share/nova/packages"
 echo "$ED" > "$PROFILE/airootfs/etc/nova-edition"
+# Live ISO: keep systemd-nsresourced (rootless-container helper) from hanging the boot in emulators
+mkdir -p "$PROFILE/airootfs/etc/systemd/system"
+for u in systemd-nsresourced.service systemd-nsresourced.socket; do ln -sf /dev/null "$PROFILE/airootfs/etc/systemd/system/$u"; done
 sed -i "s/@VERSION@/$VER/g" "$PROFILE/airootfs/etc/os-release" "$PROFILE/airootfs/etc/issue"
 
 sed -i -E \

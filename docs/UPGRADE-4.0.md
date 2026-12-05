@@ -37,3 +37,14 @@ With Arch repos, NovaOS is an Arch-based distribution with its own desktop, inst
 1. Copy the folders into the repo and push.
 2. GitHub > Actions > Build NovaOS ISO > Run workflow (edition `server` is the smallest; start there).
 3. Fix whatever the first run complains about, then boot the ISO in a VM and try `nova-install`.
+
+## QEMU and ARM64
+
+- **Run an image:** `tools/run-qemu.sh x86 novaos-desktop-4.0-x86_64.iso` or `tools/run-qemu.sh arm novaos-desktop-4.0-aarch64.img`. Add `vnc` (connect a VNC viewer to localhost:5901) or `serial` (text console, best for Termux and the server edition) as a third argument.
+- **ARM64 image:** `.github/workflows/build-arm-image.yml` (Actions > Build NovaOS ARM64 image) runs `build/build-arm-image.sh`. It starts from the **Arch Linux ARM** root filesystem, because archiso and the x86_64 Arch repos do not exist for ARM. Experimental: nothing was run here.
+- **Limits on ARM:** no gaming edition (Steam has no ARM build), ext4 instead of Btrfs (so no snapshots or rollback yet), some packages may be missing from the ARM repos (the build prints which ones it skipped), and the test login is `nova` / `nova`.
+- **Speed:** QEMU emulates the CPU unless the host has KVM and the same architecture, so expect it to be slow on a phone. Without 3D acceleration the session falls back to labwc instead of Hyprland.
+
+## NovaOS Lite (no 3D needed)
+
+`nova-session` picks the compositor automatically. With no GPU render node (typical in emulators such as Vectras VM or a plain QEMU display) it starts **NovaOS Lite**: labwc, a Wayland compositor, with the software pixman renderer. Hyprland itself needs OpenGL, so it is only used when a GPU is present, and Lite is also the fallback if Hyprland fails to start. Force Lite with the `nova.lite` kernel parameter (add it in the boot menu), the "NovaOS (Lite)" login entry, or `nova-session --lite`. Lite keeps the same bar, launcher, notifications, control center and theme colors, but has no blur or fancy animations. A text-only display (`-nographic`) still cannot show any desktop.

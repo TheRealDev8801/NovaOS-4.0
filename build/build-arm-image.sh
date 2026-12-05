@@ -63,6 +63,7 @@ echo "== Chroot (through qemu-user, this is slow) =="
 cp /usr/bin/qemu-aarch64-static "$MNT/usr/bin/"
 mount -t proc proc "$MNT/proc"; mount --rbind /sys "$MNT/sys"; mount --rbind /dev "$MNT/dev"
 cp --remove-destination /etc/resolv.conf "$MNT/etc/resolv.conf"
+sed -i '/^\[options\]/a DisableSandbox' /etc/pacman.conf
 
 cat > "$MNT/root/arm-post.sh" <<'POST'
 set -e

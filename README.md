@@ -2,7 +2,7 @@
 
 **A fast, good-looking Linux distribution built on Arch Linux, with a Hyprland desktop, snapshot-based safety and three editions.**
 
-Website: https://novaos.aibotv2-hosting.biz · Status: **4.0 pre-release**
+Website: Soon · Status: **4.0 pre-release**
 
 > **Heads-up:** NovaOS 4.0 is experimental. The ISOs build and boot, but the installer has not been tested on real hardware yet. Try it in a virtual machine first.
 
@@ -111,4 +111,4 @@ Built on [Arch Linux](https://archlinux.org), [archiso](https://gitlab.archlinux
 
 ## License
 
-Add a `LICENSE` file to the repository (MIT or GPL-3.0 are common choices) and name it here.
+NovaTechnologyOS. All rights reserved.

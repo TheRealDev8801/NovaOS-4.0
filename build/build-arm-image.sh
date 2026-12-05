@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # EXPERIMENTAL: build a NovaOS ARM64 (aarch64) UEFI disk image from Arch Linux ARM.
 # Usage: sudo build/build-arm-image.sh <desktop|server> [version]
-# Needs (Debian/Ubuntu): qemu-user-static binfmt-support libarchive-tools gdisk dosfstools e2fsprogs xz-utils curl
+# Needs: ARM emulation (qemu-user-static, or binfmt registered by docker/setup-qemu-action) + libarchive-tools gdisk dosfstools e2fsprogs xz-utils curl
 # Test login of the image: nova / nova  (change it! this image is meant for testing).
 set -euo pipefail
+echo "== NovaOS ARM build script r3 (pacman sandbox disabled in chroot) =="
 
 ED="${1:?usage: build-arm-image.sh <desktop|server> [version]}"
 VER="${2:-4.0}"
@@ -25,7 +26,12 @@ URL="${ALARM_URL:-http://os.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.
 for c in losetup sgdisk mkfs.vfat mkfs.ext4 bsdtar xz curl partprobe; do
   command -v "$c" >/dev/null || { echo "missing tool: $c" >&2; exit 1; }
 done
-[[ -x /usr/bin/qemu-aarch64-static ]] || { echo "install qemu-user-static (and binfmt-support)" >&2; exit 1; }
+QEMU_STATIC=""
+if [[ -x /usr/bin/qemu-aarch64-static ]]; then
+  QEMU_STATIC=/usr/bin/qemu-aarch64-static
+elif [[ ! -e /proc/sys/fs/binfmt_misc/qemu-aarch64 ]]; then
+  echo "ARM emulation is not set up: install qemu-user-static, or register binfmt (docker/setup-qemu-action does it in CI)" >&2; exit 1
+fi
 
 mkdir -p "$WORK" "$OUT" "$MNT"
 [[ -f "$WORK/alarm.tar.gz" ]] || curl -fL "$URL" -o "$WORK/alarm.tar.gz"
@@ -60,20 +66,23 @@ sed -i "s/@VERSION@/$VER/g" "$MNT/etc/os-release" "$MNT/etc/issue"
   | grep -Ev '^\s*(#|$)' | grep -vx -e linux -e linux-headers -e linux-firmware | sort -u > "$MNT/root/want.txt"
 
 echo "== Chroot (through qemu-user, this is slow) =="
-cp /usr/bin/qemu-aarch64-static "$MNT/usr/bin/"
+[[ -n "$QEMU_STATIC" ]] && cp "$QEMU_STATIC" "$MNT/usr/bin/"
 mount -t proc proc "$MNT/proc"; mount --rbind /sys "$MNT/sys"; mount --rbind /dev "$MNT/dev"
 cp --remove-destination /etc/resolv.conf "$MNT/etc/resolv.conf"
-sed -i '/^\[options\]/a DisableSandbox' /etc/pacman.conf
 
 cat > "$MNT/root/arm-post.sh" <<'POST'
 set -e
+# qemu-user cannot emulate Landlock, which pacman's download sandbox needs: turn the sandbox off for the build only
+sed -i '/^\[options\]/a DisableSandbox' /etc/pacman.conf
+PMF=""; pacman --help 2>&1 | grep -q -- --disable-sandbox && PMF="--disable-sandbox"
+echo "pacman sandbox flags: ${PMF:-none (config option only)}"
 pacman-key --init
 pacman-key --populate archlinuxarm
-pacman -Syu --noconfirm
+pacman $PMF -Syu --noconfirm
 pacman -Slq | sort > /root/all.txt
 comm -12 /root/want.txt /root/all.txt > /root/ok.txt
 echo "Not available on ARM, skipped: $(comm -23 /root/want.txt /root/all.txt | tr '\n' ' ')"
-xargs -a /root/ok.txt pacman -S --needed --noconfirm grub efibootmgr
+xargs -a /root/ok.txt pacman $PMF -S --needed --noconfirm grub efibootmgr
 ln -sf /usr/share/zoneinfo/UTC /etc/localtime
 useradd -m -G wheel -s /bin/bash nova
 printf 'nova:nova\nroot:nova\n' | chpasswd
@@ -105,6 +114,7 @@ if [[ "$(cat /etc/nova-edition)" == "server" ]]; then
 else
   systemctl enable bluetooth || true
 fi
+sed -i '/^DisableSandbox$/d' /etc/pacman.conf
 rm -f /root/want.txt /root/all.txt /root/ok.txt /root/arm-post.sh
 POST
 chroot "$MNT" /usr/bin/env bash /root/arm-post.sh

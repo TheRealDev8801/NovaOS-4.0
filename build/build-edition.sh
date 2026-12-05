@@ -29,12 +29,25 @@ mv "$PROFILE/packages.x86_64.new" "$PROFILE/packages.x86_64"
 
 cp "$HERE/pacman.conf" "$PROFILE/pacman.conf"
 cp -a "$HERE/overlay/common/." "$PROFILE/airootfs/"
+# The live session runs as root: give root the same desktop configs that new users get from /etc/skel
+mkdir -p "$PROFILE/airootfs/root"
+cp -a "$HERE/overlay/common/etc/skel/.config" "$PROFILE/airootfs/root/"
 mkdir -p "$PROFILE/airootfs/usr/local/share/nova"
 cp -a "$HERE/packages" "$PROFILE/airootfs/usr/local/share/nova/packages"
 echo "$ED" > "$PROFILE/airootfs/etc/nova-edition"
 # Live ISO: keep systemd-nsresourced (rootless-container helper) from hanging the boot in emulators
 mkdir -p "$PROFILE/airootfs/etc/systemd/system"
 for u in systemd-nsresourced.service systemd-nsresourced.socket; do ln -sf /dev/null "$PROFILE/airootfs/etc/systemd/system/$u"; done
+
+# Boot splash in the live ISO too: Plymouth in the initramfs + "quiet splash" on the boot lines
+mkdir -p "$PROFILE/airootfs/etc/plymouth"
+printf '[Daemon]\nTheme=nova\nShowDelay=0\n' > "$PROFILE/airootfs/etc/plymouth/plymouthd.conf"
+if [[ -f "$PROFILE/airootfs/etc/mkinitcpio.conf.d/archiso.conf" ]]; then
+  sed -i 's/^HOOKS=(base udev /HOOKS=(base udev plymouth /' "$PROFILE/airootfs/etc/mkinitcpio.conf.d/archiso.conf"
+fi
+for d in syslinux efiboot grub; do
+  [[ -d "$PROFILE/$d" ]] && find "$PROFILE/$d" -type f \( -name '*.cfg' -o -name '*.conf' \) -exec sed -i 's/archisosearchuuid=%ARCHISO_UUID%/& quiet splash/' {} +
+done
 sed -i "s/@VERSION@/$VER/g" "$PROFILE/airootfs/etc/os-release" "$PROFILE/airootfs/etc/issue"
 
 sed -i -E \

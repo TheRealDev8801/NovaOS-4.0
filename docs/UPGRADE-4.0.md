@@ -48,3 +48,14 @@ With Arch repos, NovaOS is an Arch-based distribution with its own desktop, inst
 ## NovaOS Lite (no 3D needed)
 
 `nova-session` picks the compositor automatically. With no GPU render node (typical in emulators such as Vectras VM or a plain QEMU display) it starts **NovaOS Lite**: labwc, a Wayland compositor, with the software pixman renderer. Hyprland itself needs OpenGL, so it is only used when a GPU is present, and Lite is also the fallback if Hyprland fails to start. Force Lite with the `nova.lite` kernel parameter (add it in the boot menu), the "NovaOS (Lite)" login entry, or `nova-session --lite`. Lite keeps the same bar, launcher, notifications, control center and theme colors, but has no blur or fancy animations. A text-only display (`-nographic`) still cannot show any desktop.
+
+## Boot animation
+
+The Plymouth theme is now set up in two places: the **installed system** (`nova-install` adds the hook and `quiet splash`) and the **live ISO** (`build-edition.sh` adds the Plymouth hook to the archiso initramfs and `quiet splash` to the boot entries). Plymouth needs a graphical console, so emulators with a plain text display may still show text. Press Esc during the splash to see the boot messages.
+
+## Getting the NovaOS desktop
+
+1. **Live:** write the Desktop ISO to a USB stick (Ventoy, Rufus or balenaEtcher) and boot it. The desktop starts by itself on tty1.
+2. **Installed:** run `sudo nova-install`. After the first boot, log in on tty1 and the desktop starts automatically (`~/.bash_profile`). There is no graphical login screen yet.
+3. **Existing Arch system:** `tools/install-nova-ui.sh` installs the packages, tools, session entries and theme configs without touching your existing configs.
+4. Windows and macOS cannot run the NovaOS desktop natively. Use a virtual machine.

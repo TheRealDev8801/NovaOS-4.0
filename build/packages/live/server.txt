@@ -1,0 +1,1 @@
+# Server ISO stays headless: nothing extra

@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# nova-control — NovaOS control center (Super+C, or click "NovaOS" in the bar).
+# A fuzzel menu that opens the right tool for each setting.
+set -u
+pick() { local prompt="$1"; shift; printf '%s\n' "$@" | fuzzel --dmenu --prompt "$prompt  " --width 34 --lines "$#"; }
+term() { foot -T "$1" -e bash -c "${2}; echo; read -rp 'Press Enter to close…'"; }
+
+case "$(pick "Control" "Network" "Bluetooth" "Sound" "Brightness" "Updates" "Snapshots and rollback" "Graphics drivers" "System health" "Keybinds" "Welcome guide")" in
+  "Network")               foot -T Network -e nmtui ;;
+  "Bluetooth")             exec blueman-manager ;;
+  "Sound")                 exec pavucontrol ;;
+  "Brightness")
+    v="$(pick "Brightness" "100%" "75%" "50%" "25%" "10%")"
+    [[ -n "$v" ]] && brightnessctl set "$v" ;;
+  "Updates")               term "NovaOS updates" "nova update" ;;
+  "Snapshots and rollback") term "Snapshots" "nova snapshots; echo; echo 'To roll back: nova rollback <number>'" ;;
+  "Graphics drivers")      term "Graphics drivers" "nova drivers" ;;
+  "System health")         term "System health" "nova doctor" ;;
+  "Keybinds")              foot -T Keybinds -e less "$HOME/.config/hypr/KEYBINDS.txt" ;;
+  "Welcome guide")         exec foot -T "Welcome to NovaOS" -e nova-welcome ;;
+esac

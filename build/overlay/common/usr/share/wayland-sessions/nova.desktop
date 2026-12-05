@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=NovaOS
+Comment=The NovaOS Wayland session
+Exec=/usr/local/bin/nova-session
+Type=Application
+DesktopNames=NovaOS

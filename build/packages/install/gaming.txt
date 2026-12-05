@@ -1,0 +1,16 @@
+# Gaming = desktop + these (the installer adds desktop.txt automatically)
+steam
+gamemode
+lib32-gamemode
+mangohud
+lib32-mangohud
+gamescope
+wine
+winetricks
+vulkan-icd-loader
+lib32-vulkan-icd-loader
+lib32-mesa
+vulkan-radeon
+lib32-vulkan-radeon
+vulkan-intel
+lib32-vulkan-intel

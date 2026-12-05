@@ -1,0 +1,12 @@
+# Live desktop session (desktop + gaming ISOs)
+hyprland
+hyprlock
+hypridle
+labwc
+waybar
+foot
+fuzzel
+swaybg
+mako
+ttf-jetbrains-mono
+noto-fonts

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Started by the session: wallpaper, panel, notifications, tray applets, first-run welcome.
+swaybg -c '#040a18' >/dev/null 2>&1 &
+waybar >/dev/null 2>&1 &
+mako >/dev/null 2>&1 &
+command -v nm-applet >/dev/null && nm-applet --indicator >/dev/null 2>&1 &
+command -v blueman-applet >/dev/null && blueman-applet >/dev/null 2>&1 &
+if [[ ! -f "$HOME/.config/nova/welcome-done" ]]; then
+  sleep 2; foot -T "Welcome to NovaOS" -e nova-welcome >/dev/null 2>&1 &
+fi

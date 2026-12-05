@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# nova-install — experimental NovaOS installer (UEFI only).
+# !!! It ERASES the disk you choose. Test it in a virtual machine first. !!!
+set -euo pipefail
+
+PKGDIR=/usr/local/share/nova/packages
+die() { echo "error: $*" >&2; exit 1; }
+ask() { local p="$1" d="${2:-}" v; read -rp "$p${d:+ [$d]}: " v; echo "${v:-$d}"; }
+
+[[ $EUID -eq 0 ]] || die "run as root"
+[[ -d /sys/firmware/efi ]] || die "UEFI boot required"
+command -v pacstrap >/dev/null || die "pacstrap not found (run this from the NovaOS ISO)"
+[[ -d $PKGDIR ]] || die "package lists missing in $PKGDIR"
+
+echo "== NovaOS installer =="
+lsblk -dpno NAME,SIZE,MODEL | grep -Ev 'loop|sr[0-9]' || true
+DISK=$(ask "Install to disk (e.g. /dev/nvme0n1)")
+[[ -b $DISK ]] || die "$DISK is not a block device"
+EDITION=$(ask "Edition (desktop/gaming/server)" desktop)
+[[ -f $PKGDIR/install/$EDITION.txt ]] || die "unknown edition: $EDITION"
+HOST=$(ask "Hostname" nova)
+NEWUSER=$(ask "Username" nova)
+read -rsp "Password for $NEWUSER (also used for root): " PASS; echo
+TZ_=$(ask "Timezone" UTC)
+LOCALE=$(ask "Locale" en_US.UTF-8)
+ENC=$(ask "Encrypt the disk with LUKS? (y/n)" n)
+LUKSPW=""
+if [[ $ENC == y ]]; then read -rsp "LUKS passphrase: " LUKSPW; echo; fi
+echo; echo "!!! ALL DATA ON $DISK WILL BE ERASED !!!"
+[[ "$(ask "Type the disk path again to confirm")" == "$DISK" ]] || die "aborted"
+
+part() { if [[ $DISK == *nvme* || $DISK == *mmcblk* ]]; then echo "${DISK}p$1"; else echo "${DISK}$1"; fi; }
+
+echo "== Partitioning =="
+sgdisk --zap-all "$DISK"
+sgdisk -n1:0:+1G -t1:ef00 -c1:EFI -n2:0:0 -t2:8300 -c2:NOVAROOT "$DISK"
+partprobe "$DISK"; sleep 2
+ESP=$(part 1); ROOTP=$(part 2)
+mkfs.fat -F32 -n NOVAEFI "$ESP"
+if [[ $ENC == y ]]; then
+  printf %s "$LUKSPW" | cryptsetup luksFormat --type luks2 --pbkdf pbkdf2 --batch-mode "$ROOTP" -
+  printf %s "$LUKSPW" | cryptsetup open "$ROOTP" cryptroot -
+  TARGET=/dev/mapper/cryptroot
+else
+  TARGET=$ROOTP
+fi
+mkfs.btrfs -f -L NOVAOS "$TARGET"
+mount "$TARGET" /mnt
+for sv in @ @home @log @cache @snapshots; do btrfs subvolume create "/mnt/$sv"; done
+umount /mnt
+OPTS="noatime,compress=zstd:3,space_cache=v2"
+mount -o "$OPTS,subvol=@" "$TARGET" /mnt
+mkdir -p /mnt/{home,var/log,var/cache,.snapshots,efi}
+mount -o "$OPTS,subvol=@home" "$TARGET" /mnt/home
+mount -o "$OPTS,subvol=@log" "$TARGET" /mnt/var/log
+mount -o "$OPTS,subvol=@cache" "$TARGET" /mnt/var/cache
+mount -o "$OPTS,subvol=@snapshots" "$TARGET" /mnt/.snapshots
+mount "$ESP" /mnt/efi
+
+echo "== Installing packages (this takes a while) =="
+UCODE=""
+grep -q GenuineIntel /proc/cpuinfo && UCODE="intel-ucode"
+grep -q AuthenticAMD /proc/cpuinfo && UCODE="$UCODE amd-ucode"
+LISTS=("$PKGDIR/install/base.txt")
+[[ $EDITION == gaming ]] && LISTS+=("$PKGDIR/install/desktop.txt")
+LISTS+=("$PKGDIR/install/$EDITION.txt")
+mapfile -t PK < <(grep -hv -e '^\s*#' -e '^\s*$' "${LISTS[@]}" | sort -u)
+# shellcheck disable=SC2086
+pacstrap -K /mnt "${PK[@]}" $UCODE
+genfstab -U /mnt >> /mnt/etc/fstab
+
+echo "== NovaOS identity, theme and tools =="
+rm -f /mnt/etc/os-release
+for f in /etc/os-release /etc/issue /usr/local/bin/nova /usr/local/bin/nova-drivers /usr/local/bin/nova-session /usr/local/bin/nova-startup \
+         /usr/local/bin/nova-menu /usr/local/bin/nova-control /usr/local/bin/nova-welcome \
+         /usr/share/wayland-sessions/nova.desktop /etc/systemd/system/nova-firewall-setup.service; do
+  mkdir -p "/mnt$(dirname "$f")"; cp -a "$f" "/mnt$f"
+done
+mkdir -p /mnt/usr/share/plymouth/themes; cp -a /usr/share/plymouth/themes/nova /mnt/usr/share/plymouth/themes/
+cp -a /etc/skel/. /mnt/etc/skel/
+echo "$EDITION" > /mnt/etc/nova-edition
+
+printf '%s:%s\n%s:%s\n' "$NEWUSER" "$PASS" root "$PASS" > /mnt/root/.pw
+CRYPTUUID=""
+if [[ $ENC == y ]]; then
+  CRYPTUUID=$(blkid -s UUID -o value "$ROOTP")
+  dd bs=512 count=4 if=/dev/urandom of=/mnt/crypto_keyfile.bin status=none; chmod 000 /mnt/crypto_keyfile.bin
+  printf %s "$LUKSPW" | cryptsetup luksAddKey "$ROOTP" /mnt/crypto_keyfile.bin -
+fi
+
+cat > /mnt/root/nova-post.sh <<POST
+set -e
+ln -sf /usr/share/zoneinfo/$TZ_ /etc/localtime; hwclock --systohc
+sed -i 's/^#$LOCALE/$LOCALE/' /etc/locale.gen; locale-gen; echo "LANG=$LOCALE" > /etc/locale.conf
+echo "$HOST" > /etc/hostname
+useradd -m -G wheel -s /bin/bash $NEWUSER
+chpasswd < /root/.pw; rm -f /root/.pw
+echo '%wheel ALL=(ALL:ALL) ALL' > /etc/sudoers.d/10-wheel; chmod 440 /etc/sudoers.d/10-wheel
+sed -i '/^#\[multilib\]/,/^#Include/ s/^#//' /etc/pacman.conf
+plymouth-set-default-theme nova
+if [[ "$ENC" == "y" ]]; then
+  sed -i 's/^HOOKS=.*/HOOKS=(base udev plymouth autodetect modconf kms keyboard keymap consolefont block encrypt filesystems fsck)/' /etc/mkinitcpio.conf
+  sed -i 's|^FILES=.*|FILES=(/crypto_keyfile.bin)|' /etc/mkinitcpio.conf
+  sed -i 's|^GRUB_CMDLINE_LINUX=.*|GRUB_CMDLINE_LINUX="cryptdevice=UUID=$CRYPTUUID:cryptroot cryptkey=rootfs:/crypto_keyfile.bin"|' /etc/default/grub
+  sed -i 's/^#GRUB_ENABLE_CRYPTODISK=y/GRUB_ENABLE_CRYPTODISK=y/' /etc/default/grub
+else
+  sed -i 's/^HOOKS=.*/HOOKS=(base udev plymouth autodetect modconf kms keyboard keymap consolefont block filesystems fsck)/' /etc/mkinitcpio.conf
+fi
+sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"/' /etc/default/grub
+sed -i 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="NovaOS"/' /etc/default/grub
+mkinitcpio -P
+grub-install --target=x86_64-efi --efi-directory=/efi --bootloader-id=NovaOS
+grub-mkconfig -o /boot/grub/grub.cfg
+# snapper on the existing @snapshots subvolume
+umount /.snapshots; rmdir /.snapshots
+snapper --no-dbus -c root create-config /
+btrfs subvolume delete /.snapshots; mkdir /.snapshots; mount -a; chmod 750 /.snapshots
+snapper --no-dbus -c root create -d "NovaOS fresh install"
+systemctl enable NetworkManager sshd snapper-timeline.timer snapper-cleanup.timer grub-btrfsd
+if [[ "$EDITION" == "server" ]]; then systemctl enable docker cockpit.socket fail2ban nova-firewall-setup.service; else systemctl enable bluetooth; fi
+POST
+arch-chroot /mnt bash /root/nova-post.sh
+rm -f /mnt/root/nova-post.sh
+umount -R /mnt
+[[ $ENC == y ]] && cryptsetup close cryptroot || true
+echo; echo "NovaOS $EDITION installed. Remove the ISO and reboot."

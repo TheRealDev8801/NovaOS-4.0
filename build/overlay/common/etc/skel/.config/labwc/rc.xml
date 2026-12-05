@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<labwc_config>
+  <theme><name>Clearlooks-3.4</name><cornerRadius>8</cornerRadius></theme>
+  <keyboard>
+    <default />
+    <keybind key="W-Return"><action name="Execute" command="foot" /></keybind>
+    <keybind key="W-d"><action name="Execute" command="fuzzel" /></keybind>
+    <keybind key="W-q"><action name="Close" /></keybind>
+    <keybind key="Print"><action name="Execute" command="sh -c 'grim -g &quot;$(slurp)&quot; - | wl-copy'" /></keybind>
+  </keyboard>
+</labwc_config>

@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# NovaOS Wayland session: Hyprland first, labwc as a safe fallback (e.g. in a VM without 3D).
+# Swap in nova-comp here when your own compositor exists.
+export XDG_SESSION_TYPE=wayland
+export MOZ_ENABLE_WAYLAND=1
+export QT_QPA_PLATFORM=wayland
+export XCURSOR_SIZE=24
+mkdir -p "${XDG_RUNTIME_DIR:=/run/user/$(id -u)}" 2>/dev/null || true
+if [[ -x /usr/local/bin/nova-comp ]]; then
+  exec dbus-run-session /usr/local/bin/nova-comp
+fi
+if ! dbus-run-session Hyprland; then
+  echo "Hyprland could not start (no GPU acceleration?). Falling back to labwc." >&2
+  export XDG_CURRENT_DESKTOP=NovaOS
+  exec dbus-run-session labwc -s /usr/local/bin/nova-startup
+fi

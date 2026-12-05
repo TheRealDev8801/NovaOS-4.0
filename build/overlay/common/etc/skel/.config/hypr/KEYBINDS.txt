@@ -1,0 +1,18 @@
+NovaOS keybinds  (Super = Windows key)   q to close this
+
+Super + Enter        terminal
+Super + D            app launcher
+Super + E            files
+Super + B            browser
+Super + Q            close window
+Super + F            fullscreen
+Super + V            floating on/off
+Super + arrows       move focus
+Super + 1..5         workspace
+Super + Shift + 1..5 send window to workspace
+Super + mouse drag   move (left) / resize (right)
+Super + L            lock screen
+Super + C            NovaOS control center
+Super + X            power menu
+Super + Shift + E    log out
+Print                screenshot to clipboard

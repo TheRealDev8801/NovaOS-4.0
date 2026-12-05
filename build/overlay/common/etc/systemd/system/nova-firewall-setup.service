@@ -1,0 +1,16 @@
+[Unit]
+Description=NovaOS first-boot firewall defaults
+After=network-pre.target
+ConditionPathExists=/usr/bin/ufw
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/ufw default deny incoming
+ExecStart=/usr/bin/ufw default allow outgoing
+ExecStart=/usr/bin/ufw allow ssh
+ExecStart=/usr/bin/ufw allow 9090/tcp
+ExecStart=/usr/bin/ufw --force enable
+ExecStart=/usr/bin/systemctl disable nova-firewall-setup.service
+
+[Install]
+WantedBy=multi-user.target

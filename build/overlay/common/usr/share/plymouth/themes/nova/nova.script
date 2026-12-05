@@ -1,0 +1,77 @@
+# NovaOS 4.0 boot animation
+Window.SetBackgroundTopColor(0.02, 0.05, 0.12);
+Window.SetBackgroundBottomColor(0.03, 0.10, 0.22);
+
+sw = Window.GetWidth();
+sh = Window.GetHeight();
+
+# Logo (fades in, then gently pulses)
+logo.image  = Image("logo.png");
+logo.sprite = Sprite(logo.image);
+logo.sprite.SetX(sw / 2 - logo.image.GetWidth() / 2);
+logo.sprite.SetY(sh * 0.36 - logo.image.GetHeight() / 2);
+logo.sprite.SetOpacity(0);
+
+# Spinner ring
+for (i = 0; i < 36; i++)
+  ring[i] = Image("ring-" + i + ".png");
+ring.sprite = Sprite(ring[0]);
+ring.sprite.SetX(sw / 2 - ring[0].GetWidth() / 2);
+ring.sprite.SetY(sh * 0.62 - ring[0].GetHeight() / 2);
+ring.sprite.SetOpacity(0);
+
+# Progress bar
+bar.bg    = Image("bar-bg.png");
+bar.fill  = Image("bar-fill.png");
+bar.x     = sw / 2 - bar.bg.GetWidth() / 2;
+bar.y     = sh * 0.74;
+bar.bgsprite = Sprite(bar.bg);
+bar.bgsprite.SetPosition(bar.x, bar.y, 1);
+bar.bgsprite.SetOpacity(0);
+bar.sprite = Sprite();
+bar.sprite.SetPosition(bar.x, bar.y, 2);
+
+t = 0;
+fun refresh_callback() {
+  t++;
+  fade = Math.Min(t / 45, 1);              # ~1s fade-in at 50 fps
+  pulse = 0.88 + 0.12 * Math.Sin(t / 18);  # soft glow pulse
+  logo.sprite.SetOpacity(fade * pulse);
+  ring.sprite.SetOpacity(fade);
+  bar.bgsprite.SetOpacity(fade);
+  ring.sprite.SetImage(ring[Math.Int(t / 2) % 36]);
+}
+Plymouth.SetRefreshFunction(refresh_callback);
+
+fun progress_callback(duration, progress) {
+  w = Math.Int(bar.fill.GetWidth() * progress);
+  if (w > 0)
+    bar.sprite.SetImage(bar.fill.Scale(w, bar.fill.GetHeight()));
+}
+Plymouth.SetBootProgressFunction(progress_callback);
+
+# Disk-encryption password prompt
+prompt.sprite = Sprite();
+bullets = Sprite();
+fun display_password_callback(prompt_text, bullet_count) {
+  prompt.sprite.SetImage(Image.Text(prompt_text, 0.8, 0.95, 1.0));
+  prompt.sprite.SetPosition(sw / 2 - prompt.sprite.GetImage().GetWidth() / 2, sh * 0.82, 3);
+  s = "";
+  for (i = 0; i < bullet_count; i++) s += "•";
+  bullets.SetImage(Image.Text(s, 0.0, 0.9, 1.0));
+  bullets.SetPosition(sw / 2 - bullets.GetImage().GetWidth() / 2, sh * 0.87, 3);
+}
+Plymouth.SetDisplayPasswordFunction(display_password_callback);
+
+fun display_normal_callback() {
+  prompt.sprite.SetOpacity(0);
+  bullets.SetOpacity(0);
+}
+Plymouth.SetDisplayNormalFunction(display_normal_callback);
+
+# Quit: fade out
+fun quit_callback() {
+  logo.sprite.SetOpacity(0);
+  ring.sprite.SetOpacity(0);
+}
+Plymouth.SetQuitFunction(quit_callback);

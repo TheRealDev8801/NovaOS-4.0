@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# nova-welcome — first-run guide. Starts once after the first login (see nova-startup).
+set -u
+MARK="$HOME/.config/nova/welcome-done"
+C=$'\033[36m'; G=$'\033[32m'; D=$'\033[2m'; R=$'\033[0m'
+
+banner() {
+  clear
+  printf '%s\n' "${C}  _   _                   ___  ____${R}" "${C} | \\ | | _____   ____ _ / _ \\/ ___|${R}" \
+    "${C} |  \\| |/ _ \\ \\ / / _\` | | | \\___ \\ ${R}" "${C} | |\\  | (_) \\ V / (_| | |_| |___) |${R}" "${C} |_| \\_|\\___/ \\_/ \\__,_|\\___/|____/${R}"
+  printf '\n  Welcome to NovaOS %s (%s edition)\n\n' "$(. /etc/os-release; echo "$VERSION")" "$(cat /etc/nova-edition 2>/dev/null || echo unknown)"
+}
+pause() { echo; read -rp "${D}Press Enter to continue…${R}"; }
+
+apps() {
+  banner; echo "Popular apps (installed with: nova install <name>)"; echo
+  echo "  1) VLC            media player"
+  echo "  2) LibreOffice    office suite"
+  echo "  3) GIMP           image editor"
+  echo "  4) OBS Studio     recording and streaming"
+  echo "  5) Back"; echo
+  read -rp "Choose: " n
+  case "$n" in 1) nova install vlc ;; 2) nova install libreoffice-fresh ;; 3) nova install gimp ;; 4) nova install obs-studio ;; *) return ;; esac
+  pause
+}
+
+while true; do
+  banner
+  echo "  1) Install graphics drivers for this machine"
+  echo "  2) Install popular apps"
+  echo "  3) Take a first snapshot (safety net)"
+  echo "  4) Learn the keybinds"
+  echo "  5) Check system health"
+  echo "  6) Finish (do not show this again)"
+  echo "  7) Close (show again next login)"; echo
+  read -rp "Choose: " c
+  case "$c" in
+    1) banner; nova drivers; pause ;;
+    2) apps ;;
+    3) banner; nova snapshot "first boot"; pause ;;
+    4) less "$HOME/.config/hypr/KEYBINDS.txt" ;;
+    5) banner; nova doctor; pause ;;
+    6) mkdir -p "$(dirname "$MARK")"; touch "$MARK"; echo "${G}All set. Press Super+C any time for settings.${R}"; sleep 2; exit 0 ;;
+    7) exit 0 ;;
+  esac
+done

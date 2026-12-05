@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# nova-menu — session / power menu (Super+X). Built on fuzzel's dmenu mode.
+set -u
+pick() { printf '%s\n' "$@" | fuzzel --dmenu --prompt "NovaOS  " --width 28 --lines "$#"; }
+confirm() { [[ "$(pick "No" "Yes, $1")" == "Yes, $1" ]]; }
+
+case "$(pick "Lock" "Log out" "Suspend" "Reboot" "Shut down")" in
+  "Lock")      exec hyprlock ;;
+  "Log out")   confirm "log out" && hyprctl dispatch exit ;;
+  "Suspend")   systemctl suspend ;;
+  "Reboot")    confirm "reboot" && systemctl reboot ;;
+  "Shut down") confirm "shut down" && systemctl poweroff ;;
+esac

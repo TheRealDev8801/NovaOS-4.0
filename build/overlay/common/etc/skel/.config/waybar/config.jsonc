@@ -1,0 +1,12 @@
+{
+  "layer": "top", "position": "top", "height": 34,
+  "modules-left": ["custom/nova", "hyprland/workspaces", "hyprland/window"],
+  "modules-center": ["clock"],
+  "modules-right": ["pulseaudio", "network", "battery", "tray"],
+  "clock": { "format": "{:%a %d %b  %H:%M}" },
+  "network": { "format-wifi": "  {essid}", "format-ethernet": "  wired", "format-disconnected": "offline" },
+  "battery": { "format": "{capacity}%" },
+  "pulseaudio": { "format": "  {volume}%" },
+  "hyprland/window": { "max-length": 50 },
+  "custom/nova": { "format": "NovaOS", "on-click": "nova-control", "tooltip": false }
+}

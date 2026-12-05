@@ -1,0 +1,21 @@
+# Installed on every edition (pacstrap)
+base
+linux
+linux-headers
+linux-firmware
+btrfs-progs
+cryptsetup
+grub
+efibootmgr
+snapper
+snap-pac
+grub-btrfs
+inotify-tools
+networkmanager
+plymouth
+sudo
+nano
+git
+htop
+pciutils
+openssh

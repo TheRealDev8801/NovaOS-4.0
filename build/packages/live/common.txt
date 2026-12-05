@@ -1,0 +1,18 @@
+# Extra packages inside the live ISO (on top of the archiso "releng" profile)
+btrfs-progs
+cryptsetup
+dosfstools
+gptfdisk
+pciutils
+plymouth
+snapper
+snap-pac
+grub
+grub-btrfs
+inotify-tools
+efibootmgr
+networkmanager
+sudo
+git
+nano
+htop

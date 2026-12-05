@@ -1,0 +1,7 @@
+* { font-family: "JetBrains Mono", monospace; font-size: 13px; }
+window#waybar { background: rgba(4, 10, 24, 0.85); color: #e2f6ff; border-bottom: 1px solid #1c3b5e; }
+#workspaces button { padding: 0 10px; color: #6f93b0; background: transparent; border: none; }
+#workspaces button.active { color: #00e5ff; border-bottom: 2px solid #00e5ff; }
+#clock, #pulseaudio, #network, #battery, #tray, #window { padding: 0 12px; }
+#clock { color: #00e5ff; font-weight: bold; }
+#custom-nova { color: #040a18; background: #00e5ff; border-radius: 8px; padding: 0 12px; margin: 4px 8px; font-weight: bold; }

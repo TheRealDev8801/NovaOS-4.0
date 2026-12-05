@@ -1,0 +1,9 @@
+docker
+docker-compose
+podman
+buildah
+cockpit
+cockpit-podman
+cockpit-storaged
+ufw
+fail2ban

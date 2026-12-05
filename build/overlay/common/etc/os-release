@@ -1,0 +1,11 @@
+NAME="NovaOS"
+PRETTY_NAME="NovaOS @VERSION@"
+ID=novaos
+ID_LIKE=arch
+VERSION="@VERSION@"
+VERSION_ID=@VERSION@
+BUILD_ID=rolling
+HOME_URL="https://novaos.aibotv2-hosting.biz"
+DOCUMENTATION_URL="https://github.com/TheRealDev8801/NovaOS"
+BUG_REPORT_URL="https://github.com/TheRealDev8801/NovaOS/issues"
+LOGO=novaos

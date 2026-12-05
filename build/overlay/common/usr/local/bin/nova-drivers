@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# nova-drivers — detect the GPU and install the matching graphics stack.
+# Usage: nova-drivers [--dry-run]
+set -euo pipefail
+
+DRY=0; [[ "${1:-}" == "--dry-run" ]] && DRY=1
+gpus="$(lspci -nn | grep -Ei 'vga|3d|display' || true)"
+[[ -n "$gpus" ]] || { echo "No GPU found (virtual machine?). Nothing to do."; exit 0; }
+echo "Detected:"; echo "$gpus" | sed 's/^/  /'
+
+pkgs=(mesa vulkan-icd-loader)
+if echo "$gpus" | grep -qi nvidia; then pkgs+=(nvidia-open-dkms nvidia-utils nvidia-settings linux-headers)
+elif echo "$gpus" | grep -Eqi 'amd|ati|radeon'; then pkgs+=(vulkan-radeon xf86-video-amdgpu)
+elif echo "$gpus" | grep -qi intel; then pkgs+=(vulkan-intel intel-media-driver)
+fi
+if [[ "$(cat /etc/nova-edition 2>/dev/null)" == "gaming" ]]; then
+  for p in "${pkgs[@]}"; do case "$p" in mesa|vulkan-icd-loader|vulkan-radeon|vulkan-intel) pkgs+=("lib32-$p");; esac; done
+  echo "$gpus" | grep -qi nvidia && pkgs+=(lib32-nvidia-utils)
+fi
+
+echo "Packages: ${pkgs[*]}"
+if [[ $DRY -eq 1 ]]; then echo "(dry run, nothing installed)"; exit 0; fi
+[[ $EUID -eq 0 ]] || exec sudo -- "$0" "$@"
+pacman -S --needed "${pkgs[@]}"

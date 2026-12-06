@@ -5,7 +5,7 @@
 #        and for the ISO: squashfs-tools xorriso mtools
 # Test login of the image: nova / nova  (change it! this image is meant for testing).
 set -euo pipefail
-echo "== NovaOS ARM build script r6 (img + iso, no memdisk hook) =="
+echo "== NovaOS ARM build script r7 (img + iso, /sys /proc /dev never packed) =="
 
 ED="${1:?usage: build-arm-image.sh <desktop|server> [version]}"
 VER="${2:-4.0}"
@@ -168,7 +168,11 @@ rm -f "$MNT/usr/bin/qemu-aarch64-static"
 
 if [[ "$FORMAT" == iso ]]; then
   echo "== Building the ARM64 live ISO =="
-  umount -R "$MNT/dev" "$MNT/sys" "$MNT/proc" 2>/dev/null || true
+  for t in dev sys proc; do umount -R -l "$MNT/$t" 2>/dev/null || true; done
+  sleep 2
+  for t in dev sys proc; do
+    if mountpoint -q "$MNT/$t"; then echo "ERROR: $MNT/$t is still mounted; refusing to pack the host's files into the ISO" >&2; exit 1; fi
+  done
   for t in mksquashfs xorriso mkfs.vfat mcopy mmd; do
     command -v "$t" >/dev/null || { echo "missing tool: $t (apt: squashfs-tools xorriso mtools dosfstools)" >&2; exit 1; }
   done
@@ -178,7 +182,7 @@ if [[ "$FORMAT" == iso ]]; then
   cp "$MNT/boot/initramfs-archiso.img" "$ISODIR/arch/boot/aarch64/initramfs-archiso.img"
   cp "$MNT/root/BOOTAA64.EFI" "$WORK/BOOTAA64.EFI"
   rm -f "$MNT/root/BOOTAA64.EFI" "$MNT/root/grub-iso.cfg"
-  mksquashfs "$MNT" "$ISODIR/arch/aarch64/airootfs.sfs" -comp xz -b 1M -noappend -wildcards -e 'boot/*' 'var/cache/pacman/pkg/*' 'tmp/*'
+  mksquashfs "$MNT" "$ISODIR/arch/aarch64/airootfs.sfs" -comp xz -b 1M -noappend -wildcards -e 'boot/*' 'var/cache/pacman/pkg/*' 'tmp/*' 'proc/*' 'sys/*' 'dev/*' 'run/*'
   truncate -s 12M "$WORK/efiboot.img"; mkfs.vfat -n NOVAEFI "$WORK/efiboot.img" >/dev/null
   mmd -i "$WORK/efiboot.img" ::EFI ::EFI/BOOT
   mcopy -i "$WORK/efiboot.img" "$WORK/BOOTAA64.EFI" ::EFI/BOOT/BOOTAA64.EFI

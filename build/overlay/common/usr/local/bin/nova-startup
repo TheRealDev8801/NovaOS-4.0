@@ -1,7 +1,20 @@
 #!/usr/bin/env bash
-# Started by the session: wallpaper, panel, notifications, tray applets, first-run welcome.
-swaybg -c '#040a18' >/dev/null 2>&1 &
-waybar >/dev/null 2>&1 &
+# Started by the session: wallpaper, floating panel, dock, notifications, tray applets, first-run welcome.
+WALL=/usr/share/backgrounds/nova/nova-aurora.jpg
+if [[ -f "$WALL" ]]; then
+  swaybg -i "$WALL" -m fill >/dev/null 2>&1 &
+else
+  swaybg -c '#040a18' >/dev/null 2>&1 &
+fi
+
+WB="$HOME/.config/waybar"
+if [[ -f "$WB/style.css" ]]; then
+  if [[ "${XDG_CURRENT_DESKTOP:-}" == Hyprland ]]; then CFG="$WB/config.jsonc"; else CFG="$WB/config-lite.jsonc"; fi
+  waybar -c "$CFG" -s "$WB/style.css" >/dev/null 2>&1 &
+  [[ -f "$WB/dock.jsonc" ]] && waybar -c "$WB/dock.jsonc" -s "$WB/dock.css" >/dev/null 2>&1 &
+else
+  waybar >/dev/null 2>&1 &
+fi
 mako >/dev/null 2>&1 &
 command -v nm-applet >/dev/null && nm-applet --indicator >/dev/null 2>&1 &
 command -v blueman-applet >/dev/null && blueman-applet >/dev/null 2>&1 &

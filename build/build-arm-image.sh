@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
-# EXPERIMENTAL: build a NovaOS ARM64 (aarch64) UEFI disk image from Arch Linux ARM.
-# Usage: sudo build/build-arm-image.sh <desktop|server> [version]
+# EXPERIMENTAL: build a NovaOS ARM64 (aarch64) UEFI disk image (img) or live/installer ISO (iso) from Arch Linux ARM.
+# Usage: sudo build/build-arm-image.sh <desktop|server> [version] [img|iso]
 # Needs: ARM emulation (qemu-user-static, or binfmt registered by docker/setup-qemu-action) + libarchive-tools gdisk dosfstools e2fsprogs xz-utils curl
+#        and for the ISO: squashfs-tools xorriso mtools
 # Test login of the image: nova / nova  (change it! this image is meant for testing).
 set -euo pipefail
-echo "== NovaOS ARM build script r3 (pacman sandbox disabled in chroot) =="
+echo "== NovaOS ARM build script r5 (img + iso, package cache outside the image) =="
 
 ED="${1:?usage: build-arm-image.sh <desktop|server> [version]}"
 VER="${2:-4.0}"
+FORMAT="${3:-img}"
+case "$FORMAT" in img|iso) ;; *) echo "format must be img or iso" >&2; exit 1 ;; esac
+ISOLABEL="NOVAOS_${VER//./_}_ARM"
 case "$ED" in
   desktop|server) ;;
   gaming) echo "The gaming edition is x86_64 only (Steam has no ARM build)." >&2; exit 1 ;;
@@ -36,7 +40,7 @@ fi
 mkdir -p "$WORK" "$OUT" "$MNT"
 [[ -f "$WORK/alarm.tar.gz" ]] || curl -fL "$URL" -o "$WORK/alarm.tar.gz"
 
-rm -f "$IMG"; truncate -s 6G "$IMG"
+rm -f "$IMG"; truncate -s "${IMG_SIZE:-10G}" "$IMG"
 LOOP="$(losetup --find --show -P "$IMG")"
 cleanup() {
   set +e
@@ -69,6 +73,8 @@ echo "== Chroot (through qemu-user, this is slow) =="
 [[ -n "$QEMU_STATIC" ]] && cp "$QEMU_STATIC" "$MNT/usr/bin/"
 mount -t proc proc "$MNT/proc"; mount --rbind /sys "$MNT/sys"; mount --rbind /dev "$MNT/dev"
 cp --remove-destination /etc/resolv.conf "$MNT/etc/resolv.conf"
+mkdir -p "$WORK/pkgcache" "$MNT/var/cache/pacman/pkg"
+mount --bind "$WORK/pkgcache" "$MNT/var/cache/pacman/pkg"
 
 cat > "$MNT/root/arm-post.sh" <<'POST'
 set -e
@@ -93,6 +99,42 @@ if pacman -Q plymouth >/dev/null 2>&1; then
   sed -i 's/^HOOKS=(base udev /HOOKS=(base udev plymouth /' /etc/mkinitcpio.conf
 fi
 mkinitcpio -P
+if [[ "$FORMAT" == iso ]]; then
+  # Live ISO: an archiso-style initramfs that finds airootfs.sfs on the CD, and a standalone GRUB EFI binary
+  pacman $PMF -S --needed --noconfirm mkinitcpio-archiso grub
+  KVER="$(ls /usr/lib/modules | head -1)"
+  cat > /etc/mkinitcpio-archiso.conf <<'MKCONF'
+MODULES=(loop squashfs overlay)
+BINARIES=()
+FILES=()
+HOOKS=(base udev modconf kms memdisk archiso archiso_loop_mnt block filesystems keyboard)
+MKCONF
+  mkinitcpio -c /etc/mkinitcpio-archiso.conf -k "$KVER" -g /boot/initramfs-archiso.img
+  KERN="$(ls /boot/Image /boot/vmlinuz-* 2>/dev/null | head -1)"
+  cp "$KERN" /boot/nova-kernel
+  cat > /root/grub-iso.cfg <<GRUBISO
+set timeout=5
+search --no-floppy --set=root --label $ISOLABEL
+menuentry "NovaOS $(. /etc/os-release; echo "$VERSION") live" {
+  linux /arch/boot/aarch64/Image archisobasedir=arch archisolabel=$ISOLABEL console=ttyAMA0,115200 console=tty0 quiet splash
+  initrd /arch/boot/aarch64/initramfs-archiso.img
+}
+menuentry "NovaOS live (verbose)" {
+  linux /arch/boot/aarch64/Image archisobasedir=arch archisolabel=$ISOLABEL console=ttyAMA0,115200 console=tty0
+  initrd /arch/boot/aarch64/initramfs-archiso.img
+}
+GRUBISO
+  grub-mkstandalone -O arm64-efi -o /root/BOOTAA64.EFI --modules="part_gpt part_msdos fat iso9660 normal linux search search_label echo configfile all_video" "boot/grub/grub.cfg=/root/grub-iso.cfg"
+  # live session: autologin as root on tty1, desktop starts from .bash_profile, no fstab from the build disk
+  mkdir -p /etc/systemd/system/getty@tty1.service.d
+  cat > /etc/systemd/system/getty@tty1.service.d/autologin.conf <<'AUTO'
+[Service]
+ExecStart=
+ExecStart=-/sbin/agetty -o '-p -f -- \\u' --noclear --autologin root %I $TERM
+AUTO
+  [[ "$(cat /etc/nova-edition)" == "server" ]] || cp /etc/skel/.bash_profile /root/.bash_profile
+  : > /etc/fstab
+else
 # GRUB (UEFI, removable path so QEMU/firmware finds it) with an explicit menu entry
 grub-install --target=arm64-efi --efi-directory=/boot/efi --bootloader-id=NovaOS --removable
 KERN="$(ls /boot/Image /boot/vmlinuz-* 2>/dev/null | head -1)"
@@ -107,6 +149,7 @@ menuentry "NovaOS $(. /etc/os-release; echo "$VERSION")" {
 }
 GRUBCFG
 cp /boot/grub/grub.cfg /boot/efi/EFI/BOOT/grub.cfg 2>/dev/null || true
+fi
 systemctl disable systemd-networkd systemd-resolved 2>/dev/null || true
 systemctl enable NetworkManager sshd
 if [[ "$(cat /etc/nova-edition)" == "server" ]]; then
@@ -117,9 +160,40 @@ fi
 sed -i '/^DisableSandbox$/d' /etc/pacman.conf
 rm -f /root/want.txt /root/all.txt /root/ok.txt /root/arm-post.sh
 POST
-chroot "$MNT" /usr/bin/env bash /root/arm-post.sh
+chroot "$MNT" /usr/bin/env FORMAT="$FORMAT" ISOLABEL="$ISOLABEL" bash /root/arm-post.sh
 
+umount "$MNT/var/cache/pacman/pkg" 2>/dev/null || true
 rm -f "$MNT/usr/bin/qemu-aarch64-static"
+
+if [[ "$FORMAT" == iso ]]; then
+  echo "== Building the ARM64 live ISO =="
+  umount -R "$MNT/dev" "$MNT/sys" "$MNT/proc" 2>/dev/null || true
+  for t in mksquashfs xorriso mkfs.vfat mcopy mmd; do
+    command -v "$t" >/dev/null || { echo "missing tool: $t (apt: squashfs-tools xorriso mtools dosfstools)" >&2; exit 1; }
+  done
+  ISODIR="$WORK/isoroot"; rm -rf "$ISODIR"
+  mkdir -p "$ISODIR/arch/aarch64" "$ISODIR/arch/boot/aarch64" "$ISODIR/EFI"
+  cp "$MNT/boot/nova-kernel" "$ISODIR/arch/boot/aarch64/Image"
+  cp "$MNT/boot/initramfs-archiso.img" "$ISODIR/arch/boot/aarch64/initramfs-archiso.img"
+  cp "$MNT/root/BOOTAA64.EFI" "$WORK/BOOTAA64.EFI"
+  rm -f "$MNT/root/BOOTAA64.EFI" "$MNT/root/grub-iso.cfg"
+  mksquashfs "$MNT" "$ISODIR/arch/aarch64/airootfs.sfs" -comp xz -b 1M -noappend -wildcards -e 'boot/*' 'var/cache/pacman/pkg/*' 'tmp/*'
+  truncate -s 12M "$WORK/efiboot.img"; mkfs.vfat -n NOVAEFI "$WORK/efiboot.img" >/dev/null
+  mmd -i "$WORK/efiboot.img" ::EFI ::EFI/BOOT
+  mcopy -i "$WORK/efiboot.img" "$WORK/BOOTAA64.EFI" ::EFI/BOOT/BOOTAA64.EFI
+  cp "$WORK/efiboot.img" "$ISODIR/EFI/efiboot.img"
+  OUTISO="$OUT/novaos-$ED-$VER-aarch64.iso"
+  xorriso -as mkisofs -iso-level 3 -full-iso9660-filenames -joliet -joliet-long -rational-rock \
+    -volid "$ISOLABEL" -appid "NovaOS live" -publisher "NovaOS" \
+    -eltorito-alt-boot -e EFI/efiboot.img -no-emul-boot -isohybrid-gpt-basdat \
+    -output "$OUTISO" "$ISODIR"
+  sync; cleanup; trap - EXIT
+  ( cd "$OUT" && sha256sum "$(basename "$OUTISO")" > "$(basename "$OUTISO").sha256" )
+  echo "Done: $OUTISO   (boot it with: tools/run-qemu.sh arm-iso $OUTISO)"
+  exit 0
+fi
+
+fstrim -v "$MNT" 2>/dev/null || true
 sync; cleanup; trap - EXIT
 echo "== Compressing =="
 xz -T0 -6 -f "$IMG"

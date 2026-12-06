@@ -24,6 +24,8 @@ done
 sudo install -Dm644 "$OV/usr/share/wayland-sessions/nova.desktop" /usr/share/wayland-sessions/nova.desktop
 sudo install -Dm644 "$OV/usr/share/wayland-sessions/nova-lite.desktop" /usr/share/wayland-sessions/nova-lite.desktop
 
+sudo mkdir -p /usr/share/backgrounds && sudo cp -r "$OV/usr/share/backgrounds/nova" /usr/share/backgrounds/
+
 echo "== Copying the NovaOS theme and configs to ~/.config (nothing is overwritten) =="
 mkdir -p "$HOME/.config"
 cp -rn "$OV/etc/skel/.config/." "$HOME/.config/"

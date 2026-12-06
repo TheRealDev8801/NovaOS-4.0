@@ -59,3 +59,23 @@ The Plymouth theme is now set up in two places: the **installed system** (`nova-
 2. **Installed:** run `sudo nova-install`. After the first boot, log in on tty1 and the desktop starts automatically (`~/.bash_profile`). There is no graphical login screen yet.
 3. **Existing Arch system:** `tools/install-nova-ui.sh` installs the packages, tools, session entries and theme configs without touching your existing configs.
 4. Windows and macOS cannot run the NovaOS desktop natively. Use a virtual machine.
+
+## The live desktop look
+
+New wallpaper (aurora with NovaOS stars), a floating top bar and a bottom dock (Waybar), rounded and shadowed windows plus a navy/cyan window theme on NovaOS Lite (labwc), a translucent terminal, a themed launcher and notifications, dark GTK apps with Papirus icons and Inter + Nerd symbol fonts. The same files are copied to `/root/.config` on the live ISO (the live session runs as root) and to `/etc/skel` for installed users. Software rendering (no 3D) cannot do blur or smooth window animations: those need a GPU with Hyprland. To try Hyprland on software OpenGL anyway, add `nova.hypr` to the boot line (experimental, slow, falls back to Lite).
+
+## Release builds
+
+`build-iso.yml` starts when you click **Run workflow**, **publish a GitHub Release**, or push a tag named `v*` or starting with a digit (`v4.0.1`, `4.0`). The version in the ISO names comes from the tag (the leading `v` is removed), so `v4.0.1` gives `novaos-desktop-4.0.1-x86_64.iso`. A release that is saved only as a **draft** does not start anything: publish it. The ISOs are attached to the release automatically when the build succeeds (a failed QEMU smoke test does not block the upload, a failed build does).
+
+## ARM64 releases
+
+`build-arm-image.yml` now also starts when a GitHub Release is **published** (it builds the `server` and `desktop` images) and attaches the `.img.xz` and `.sha256` files to that release. It is a separate workflow from the ISO build, so an ARM failure never blocks the x86_64 ISOs. It does not start from a bare tag push (only from a published release or the manual button), to avoid two jobs creating the same release. Unzip with `xz -d`, then boot with `tools/run-qemu.sh arm <file>.img`.
+
+## ARM64 ISO
+
+`build/build-arm-image.sh <edition> <version> iso` builds a UEFI live/installer **ISO** for ARM64 (`novaos-<edition>-<version>-aarch64.iso`): the Arch Linux ARM root filesystem as a squashfs, an archiso-style initramfs (mkinitcpio-archiso) and a standalone GRUB EFI binary. Boot it with `tools/run-qemu.sh arm-iso <file>.iso`. The workflow input `format` picks `iso` (default, and what a release builds), `img` or `both`. The ISO is experimental and has never been run: expect fixes on the first try. ARM64 PCs, VMs and servers boot it through UEFI; phones and most single-board computers do not use ISOs.
+
+## ARM64 disk space
+
+The ARM64 build failed once with "Partition / too full" because the root filesystem of the 6 GB build image also held pacman's download cache. The build image is now 10 GB (`IMG_SIZE` changes it; it is a sparse file, so only used space is stored), the package cache lives on the host disk through a bind mount, and freed blocks are trimmed before compression. The decompressed `.img` is therefore 10 GB: keep that much free space before you `xz -d` it.

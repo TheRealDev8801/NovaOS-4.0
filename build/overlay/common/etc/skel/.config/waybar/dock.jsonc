@@ -1,0 +1,47 @@
+{
+  "name": "dock",
+  "layer": "top",
+  "position": "bottom",
+  "height": 64,
+  "width": 470,
+  "margin-bottom": 14,
+  "exclusive": false,
+  "modules-center": [
+    "custom/term",
+    "custom/files",
+    "custom/web",
+    "custom/apps",
+    "custom/ctl",
+    "custom/power"
+  ],
+  "custom/term": {
+    "format": "",
+    "on-click": "foot",
+    "tooltip-format": "Terminal"
+  },
+  "custom/files": {
+    "format": "",
+    "on-click": "thunar",
+    "tooltip-format": "Files"
+  },
+  "custom/web": {
+    "format": "",
+    "on-click": "firefox",
+    "tooltip-format": "Browser"
+  },
+  "custom/apps": {
+    "format": "",
+    "on-click": "fuzzel",
+    "tooltip-format": "All apps"
+  },
+  "custom/ctl": {
+    "format": "",
+    "on-click": "nova-control",
+    "tooltip-format": "Control center"
+  },
+  "custom/power": {
+    "format": "",
+    "on-click": "nova-menu",
+    "tooltip-format": "Power"
+  }
+}

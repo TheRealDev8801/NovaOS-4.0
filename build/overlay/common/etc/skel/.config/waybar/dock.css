@@ -1,0 +1,6 @@
+* { font-family: "Symbols Nerd Font Mono", "Inter", sans-serif; font-size: 26px; border: none; min-height: 0; }
+window#waybar.dock { background: rgba(5, 14, 34, 0.74); border: 1px solid rgba(0, 229, 255, 0.38); border-radius: 24px; color: #e2f6ff; }
+#custom-term, #custom-files, #custom-web, #custom-apps, #custom-ctl, #custom-power { padding: 0 20px; margin: 8px 4px; border-radius: 18px; color: #e2f6ff; }
+#custom-term:hover, #custom-files:hover, #custom-web:hover, #custom-apps:hover, #custom-ctl:hover, #custom-power:hover { background: rgba(0, 229, 255, 0.22); color: #00e5ff; }
+tooltip { background: rgba(5, 14, 34, 0.96); border: 1px solid #00e5ff; border-radius: 10px; }
+tooltip label { font-family: "Inter", sans-serif; font-size: 13px; }

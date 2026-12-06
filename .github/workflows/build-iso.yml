@@ -1,5 +1,6 @@
 name: Build NovaOS ISO
 
+# Runs when you: click "Run workflow", publish a GitHub Release, or push a version tag.
 on:
   workflow_dispatch:
     inputs:
@@ -12,10 +13,14 @@ on:
         description: Version label
         default: "4.0"
   push:
-    tags: ["v*"]
+    tags: ["v*", "[0-9]*"]
+  release:
+    types: [published]
 
-env:
-  VERSION: ${{ github.event.inputs.version || '4.0' }}
+# Creating a release with a new tag can fire both the tag and the release event: keep only one run per tag.
+concurrency:
+  group: build-iso-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   prep:
@@ -40,12 +45,17 @@ jobs:
       image: archlinux:latest
       options: --privileged
     steps:
+      - name: Work out the version (tag name without the leading v, or the input, or 4.0)
+        run: |
+          VER="${{ github.event.inputs.version }}"
+          if [ -z "$VER" ] && [ "$GITHUB_REF_TYPE" = "tag" ]; then VER="${GITHUB_REF_NAME#v}"; fi
+          echo "VERSION=${VER:-4.0}" >> "$GITHUB_ENV"
       - name: Install build tools
         run: pacman -Syu --noconfirm archiso git
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Build ISO
         run: bash build/build-edition.sh "${{ matrix.edition }}" "$VERSION"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: novaos-${{ matrix.edition }}
           path: out/*
@@ -59,7 +69,12 @@ jobs:
       matrix:
         edition: ${{ fromJson(needs.prep.outputs.editions) }}
     steps:
-      - uses: actions/download-artifact@v4
+      - name: Work out the version
+        run: |
+          VER="${{ github.event.inputs.version }}"
+          if [ -z "$VER" ] && [ "$GITHUB_REF_TYPE" = "tag" ]; then VER="${GITHUB_REF_NAME#v}"; fi
+          echo "VERSION=${VER:-4.0}" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v7
         with:
           name: novaos-${{ matrix.edition }}
           path: iso
@@ -82,17 +97,20 @@ jobs:
           done
           echo "No login prompt within 10 minutes"; tail -n 60 serial.log || true; kill $QPID || true; exit 1
 
+  # Attaches the ISOs to the release of this tag. A failed smoke test does not block it, but a failed build does.
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: ${{ !cancelled() && github.ref_type == 'tag' && needs.build.result == 'success' }}
     needs: [build, smoke-test]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           path: release
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ github.ref_name }}
           files: release/*
+          fail_on_unmatched_files: true

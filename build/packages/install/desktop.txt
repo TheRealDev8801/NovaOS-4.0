@@ -33,3 +33,7 @@ bluez
 bluez-utils
 network-manager-applet
 less
+ttf-nerd-fonts-symbols-mono
+inter-font
+papirus-icon-theme
+adwaita-icon-theme

@@ -1,5 +1,8 @@
 name: Build NovaOS ARM64 image (experimental)
 
+# Runs when you click "Run workflow" or publish a GitHub Release (a release builds the live/installer ISOs).
+# On a release, the images are attached to that release. It is independent from the x86_64 ISO build:
+# if this experimental build fails, the ISOs are not affected.
 on:
   workflow_dispatch:
     inputs:
@@ -7,17 +10,56 @@ on:
         description: Edition (gaming is x86_64 only)
         type: choice
         default: server
-        options: [server, desktop]
+        options: [server, desktop, both]
+      format:
+        description: "iso = live/installer ISO, img = ready-to-boot disk image"
+        type: choice
+        default: iso
+        options: [iso, img, both]
       version:
         description: Version label
         default: "4.0"
+  release:
+    types: [published]
+
+concurrency:
+  group: build-arm-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  build-arm:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 120
+  prep:
+    runs-on: ubuntu-latest
+    outputs:
+      editions: ${{ steps.pick.outputs.editions }}
+      formats: ${{ steps.pick.outputs.formats }}
     steps:
-      - uses: actions/checkout@v4
+      - id: pick
+        run: |
+          ed="${{ github.event.inputs.edition || 'both' }}"
+          fm="${{ github.event.inputs.format || 'iso' }}"
+          if [ "$ed" = "both" ]; then echo 'editions=["server","desktop"]' >> "$GITHUB_OUTPUT"
+          else echo "editions=[\"$ed\"]" >> "$GITHUB_OUTPUT"; fi
+          if [ "$fm" = "both" ]; then echo 'formats=["iso","img"]' >> "$GITHUB_OUTPUT"
+          else echo "formats=[\"$fm\"]" >> "$GITHUB_OUTPUT"; fi
+
+  build-arm:
+    needs: prep
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: ${{ fromJson(needs.prep.outputs.editions) }}
+        format: ${{ fromJson(needs.prep.outputs.formats) }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Work out the version (tag name without the leading v, or the input, or 4.0)
+        run: |
+          VER="${{ github.event.inputs.version }}"
+          if [ -z "$VER" ] && [ "$GITHUB_REF_TYPE" = "tag" ]; then VER="${GITHUB_REF_NAME#v}"; fi
+          echo "VERSION=${VER:-4.0}" >> "$GITHUB_ENV"
       - name: Set up ARM emulation
         uses: docker/setup-qemu-action@v3
         with:
@@ -25,11 +67,18 @@ jobs:
       - name: Install tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y libarchive-tools gdisk dosfstools e2fsprogs xz-utils curl
+          sudo apt-get install -y libarchive-tools gdisk dosfstools e2fsprogs xz-utils curl squashfs-tools xorriso mtools
       - name: Build the image
-        run: sudo bash build/build-arm-image.sh "${{ github.event.inputs.edition }}" "${{ github.event.inputs.version }}"
-      - uses: actions/upload-artifact@v4
+        run: sudo bash build/build-arm-image.sh "${{ matrix.edition }}" "$VERSION" "${{ matrix.format }}"
+      - uses: actions/upload-artifact@v6
         with:
-          name: novaos-arm64-${{ github.event.inputs.edition }}
+          name: novaos-arm64-${{ matrix.edition }}-${{ matrix.format }}
           path: out/*
           retention-days: 14
+      - name: Attach the image to the release
+        if: ${{ github.ref_type == 'tag' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          files: out/*
+          fail_on_unmatched_files: true

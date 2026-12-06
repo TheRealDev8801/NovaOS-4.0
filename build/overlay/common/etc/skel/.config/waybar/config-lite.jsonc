@@ -1,0 +1,82 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 40,
+  "margin-top": 8,
+  "margin-left": 14,
+  "margin-right": 14,
+  "spacing": 6,
+  "modules-center": [
+    "clock"
+  ],
+  "custom/nova": {
+    "format": "  NovaOS",
+    "on-click": "nova-control",
+    "tooltip": false
+  },
+  "clock": {
+    "format": "  {:%H:%M}",
+    "format-alt": "  {:%A %d %B %Y}",
+    "tooltip": false
+  },
+  "pulseaudio": {
+    "format": "{icon}  {volume}%",
+    "format-muted": "  muted",
+    "format-icons": {
+      "default": [
+        ""
+      ]
+    },
+    "on-click": "pavucontrol"
+  },
+  "network": {
+    "format-wifi": "  {essid}",
+    "format-ethernet": "  {ipaddr}",
+    "format-disconnected": "  offline",
+    "tooltip-format": "{ifname}  {ipaddr}"
+  },
+  "cpu": {
+    "format": "  {usage}%",
+    "interval": 3
+  },
+  "memory": {
+    "format": "  {percentage}%",
+    "interval": 5
+  },
+  "battery": {
+    "format": "{icon}  {capacity}%",
+    "format-icons": [
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "states": {
+      "warning": 25,
+      "critical": 12
+    }
+  },
+  "tray": {
+    "spacing": 10
+  },
+  "modules-left": [
+    "custom/nova",
+    "wlr/taskbar"
+  ],
+  "modules-right": [
+    "pulseaudio",
+    "network",
+    "cpu",
+    "memory",
+    "battery",
+    "tray"
+  ],
+  "wlr/taskbar": {
+    "format": "{icon} {title:.18}",
+    "icon-size": 18,
+    "tooltip-format": "{title}",
+    "on-click": "activate",
+    "on-click-middle": "close"
+  }
+}

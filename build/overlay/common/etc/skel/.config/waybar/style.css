@@ -1,7 +1,16 @@
-* { font-family: "JetBrains Mono", monospace; font-size: 13px; }
-window#waybar { background: rgba(4, 10, 24, 0.85); color: #e2f6ff; border-bottom: 1px solid #1c3b5e; }
-#workspaces button { padding: 0 10px; color: #6f93b0; background: transparent; border: none; }
-#workspaces button.active { color: #00e5ff; border-bottom: 2px solid #00e5ff; }
-#clock, #pulseaudio, #network, #battery, #tray, #window { padding: 0 12px; }
-#clock { color: #00e5ff; font-weight: bold; }
-#custom-nova { color: #040a18; background: #00e5ff; border-radius: 8px; padding: 0 12px; margin: 4px 8px; font-weight: bold; }
+* { font-family: "Inter", "Symbols Nerd Font Mono", "JetBrains Mono", sans-serif; font-size: 14px; border: none; min-height: 0; }
+window#waybar { background: transparent; color: #e2f6ff; }
+#custom-nova, #workspaces, #window, #taskbar, #clock, #pulseaudio, #network, #cpu, #memory, #battery, #tray {
+  background: rgba(5, 14, 34, 0.80); border: 1px solid rgba(0, 229, 255, 0.30); border-radius: 16px; padding: 0 16px; margin: 0 3px;
+}
+#custom-nova { background-image: linear-gradient(90deg, #00e5ff, #4d8dff); color: #031020; font-weight: 700; border: none; }
+#workspaces { padding: 0 6px; }
+#workspaces button { padding: 0 9px; margin: 4px 2px; color: #6f93b0; background: transparent; border-radius: 12px; }
+#workspaces button.active { background: rgba(0, 229, 255, 0.20); color: #00e5ff; }
+#taskbar { padding: 0 6px; }
+#taskbar button { padding: 0 10px; margin: 4px 2px; color: #cfe9f7; background: transparent; border-radius: 12px; }
+#taskbar button.active { background: rgba(0, 229, 255, 0.22); color: #ffffff; }
+#clock { color: #00e5ff; font-weight: 600; }
+#battery.warning { color: #ffd166; }
+#battery.critical { color: #ff5c5c; }
+tooltip { background: rgba(5, 14, 34, 0.96); border: 1px solid #00e5ff; border-radius: 10px; }

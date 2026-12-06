@@ -1,12 +1,84 @@
 {
-  "layer": "top", "position": "top", "height": 34,
-  "modules-left": ["custom/nova", "hyprland/workspaces", "hyprland/window"],
-  "modules-center": ["clock"],
-  "modules-right": ["pulseaudio", "network", "battery", "tray"],
-  "clock": { "format": "{:%a %d %b  %H:%M}" },
-  "network": { "format-wifi": "  {essid}", "format-ethernet": "  wired", "format-disconnected": "offline" },
-  "battery": { "format": "{capacity}%" },
-  "pulseaudio": { "format": "  {volume}%" },
-  "hyprland/window": { "max-length": 50 },
-  "custom/nova": { "format": "NovaOS", "on-click": "nova-control", "tooltip": false }
+  "layer": "top",
+  "position": "top",
+  "height": 40,
+  "margin-top": 8,
+  "margin-left": 14,
+  "margin-right": 14,
+  "spacing": 6,
+  "modules-center": [
+    "clock"
+  ],
+  "custom/nova": {
+    "format": "  NovaOS",
+    "on-click": "nova-control",
+    "tooltip": false
+  },
+  "clock": {
+    "format": "  {:%H:%M}",
+    "format-alt": "  {:%A %d %B %Y}",
+    "tooltip": false
+  },
+  "pulseaudio": {
+    "format": "{icon}  {volume}%",
+    "format-muted": "  muted",
+    "format-icons": {
+      "default": [
+        ""
+      ]
+    },
+    "on-click": "pavucontrol"
+  },
+  "network": {
+    "format-wifi": "  {essid}",
+    "format-ethernet": "  {ipaddr}",
+    "format-disconnected": "  offline",
+    "tooltip-format": "{ifname}  {ipaddr}"
+  },
+  "cpu": {
+    "format": "  {usage}%",
+    "interval": 3
+  },
+  "memory": {
+    "format": "  {percentage}%",
+    "interval": 5
+  },
+  "battery": {
+    "format": "{icon}  {capacity}%",
+    "format-icons": [
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "states": {
+      "warning": 25,
+      "critical": 12
+    }
+  },
+  "tray": {
+    "spacing": 10
+  },
+  "modules-left": [
+    "custom/nova",
+    "hyprland/workspaces",
+    "hyprland/window"
+  ],
+  "modules-right": [
+    "pulseaudio",
+    "network",
+    "cpu",
+    "memory",
+    "battery",
+    "tray"
+  ],
+  "hyprland/workspaces": {
+    "format": "{id}",
+    "on-click": "activate"
+  },
+  "hyprland/window": {
+    "max-length": 40,
+    "separate-outputs": true
+  }
 }

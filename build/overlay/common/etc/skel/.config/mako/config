@@ -1,6 +1,10 @@
-background-color=#06122af0
+font=Inter 11
+background-color=#050e22f2
 text-color=#e2f6ff
 border-color=#00e5ff
 border-size=2
-border-radius=10
+border-radius=16
+padding=16
+margin=14
+width=380
 default-timeout=6000

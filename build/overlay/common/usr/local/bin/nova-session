@@ -11,9 +11,12 @@ export XCURSOR_SIZE=24
 mode=auto
 [[ "${1:-}" == "--lite" ]] && mode=lite
 grep -qw nova.lite "${NOVA_CMDLINE:-/proc/cmdline}" 2>/dev/null && mode=lite
+# Experimental: nova.hypr forces Hyprland on software OpenGL (slow, may not start; falls back to Lite)
+grep -qw nova.hypr "${NOVA_CMDLINE:-/proc/cmdline}" 2>/dev/null && mode=hypr
 if [[ $mode == auto ]] && ! compgen -G "${NOVA_DRI_GLOB:-/dev/dri/renderD*}" >/dev/null; then
   mode=lite   # no GPU render node: Hyprland cannot run
 fi
+[[ $mode == hypr ]] && export LIBGL_ALWAYS_SOFTWARE=1 WLR_RENDERER_ALLOW_SOFTWARE=1
 if [[ -n "${NOVA_DRY:-}" ]]; then echo "mode=$mode"; exit 0; fi
 
 mkdir -p "${XDG_RUNTIME_DIR:=/run/user/$(id -u)}" 2>/dev/null || true

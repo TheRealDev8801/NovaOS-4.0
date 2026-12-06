@@ -5,7 +5,7 @@
 #        and for the ISO: squashfs-tools xorriso mtools
 # Test login of the image: nova / nova  (change it! this image is meant for testing).
 set -euo pipefail
-echo "== NovaOS ARM build script r7 (img + iso, /sys /proc /dev never packed) =="
+echo "== NovaOS ARM build script r8 (img + iso, root directory owned by root) =="
 
 ED="${1:?usage: build-arm-image.sh <desktop|server> [version]}"
 VER="${2:-4.0}"
@@ -55,11 +55,13 @@ sgdisk --zap-all "$LOOP"
 sgdisk -n1:0:+512M -t1:ef00 -c1:EFI -n2:0:0 -t2:8300 -c2:NOVAROOT "$LOOP"
 partprobe "$LOOP"; sleep 2
 mkfs.vfat -F32 -n NOVAEFI "${LOOP}p1"
-mkfs.ext4 -F -L NOVAROOT "${LOOP}p2"
+mkfs.ext4 -F -L NOVAROOT -E root_owner=0:0 "${LOOP}p2"
 mount "${LOOP}p2" "$MNT"; mkdir -p "$MNT/boot/efi"; mount "${LOOP}p1" "$MNT/boot/efi"
 
 echo "== Extracting Arch Linux ARM =="
 bsdtar -xpf "$WORK/alarm.tar.gz" -C "$MNT"
+chown root:root "$MNT"; chmod 755 "$MNT"
+echo "root directory of the image: owner $(stat -c '%u:%g' "$MNT"), mode $(stat -c '%a' "$MNT")  (must be 0:0, 755)"
 
 echo "== NovaOS overlay =="
 cp -a "$HERE/overlay/common/." "$MNT/"
@@ -164,6 +166,7 @@ POST
 chroot "$MNT" /usr/bin/env FORMAT="$FORMAT" ISOLABEL="$ISOLABEL" bash /root/arm-post.sh
 
 umount "$MNT/var/cache/pacman/pkg" 2>/dev/null || true
+chown root:root "$MNT"; chmod 755 "$MNT"
 rm -f "$MNT/usr/bin/qemu-aarch64-static"
 
 if [[ "$FORMAT" == iso ]]; then

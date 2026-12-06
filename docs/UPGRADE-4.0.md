@@ -83,3 +83,7 @@ The ARM64 build failed once with "Partition / too full" because the root filesys
 ## ARM64 release contents
 
 Publishing a release now builds, for each ARM64 edition (`server`, `desktop`), both the live/installer **ISO** and the ready-to-boot **IMG** (`.img.xz`), so a release carries up to four ARM64 files plus their `.sha256`. Run the workflow by hand and pick `iso` or `img` if you only want one: a full release run costs four emulated builds of roughly 15 to 40 minutes each.
+
+## ARM64: root directory ownership (fixed in build script r8)
+
+`mkfs.ext4` run under `sudo` gave the root directory of the image to the user who started sudo (uid 1001 on GitHub runners). Inside the image that uid is the `nova` user, so `/` belonged to `nova`, and systemd-tmpfiles refused to create files ("Detected unsafe path transition / (owned by 1001) -> /var"). The script now creates the filesystem with `-E root_owner=0:0` and runs `chown root:root` plus `chmod 755` on the root directory (and prints the result at the start of the build log). ARM64 images and ISOs built before r8 have this flaw: rebuild them.

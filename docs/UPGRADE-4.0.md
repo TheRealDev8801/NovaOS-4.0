@@ -79,3 +79,7 @@ New wallpaper (aurora with NovaOS stars), a floating top bar and a bottom dock (
 ## ARM64 disk space
 
 The ARM64 build failed once with "Partition / too full" because the root filesystem of the 6 GB build image also held pacman's download cache. The build image is now 10 GB (`IMG_SIZE` changes it; it is a sparse file, so only used space is stored), the package cache lives on the host disk through a bind mount, and freed blocks are trimmed before compression. The decompressed `.img` is therefore 10 GB: keep that much free space before you `xz -d` it.
+
+## ARM64 release contents
+
+Publishing a release now builds, for each ARM64 edition (`server`, `desktop`), both the live/installer **ISO** and the ready-to-boot **IMG** (`.img.xz`), so a release carries up to four ARM64 files plus their `.sha256`. Run the workflow by hand and pick `iso` or `img` if you only want one: a full release run costs four emulated builds of roughly 15 to 40 minutes each.

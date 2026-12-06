@@ -5,7 +5,7 @@
 #        and for the ISO: squashfs-tools xorriso mtools
 # Test login of the image: nova / nova  (change it! this image is meant for testing).
 set -euo pipefail
-echo "== NovaOS ARM build script r5 (img + iso, package cache outside the image) =="
+echo "== NovaOS ARM build script r6 (img + iso, no memdisk hook) =="
 
 ED="${1:?usage: build-arm-image.sh <desktop|server> [version]}"
 VER="${2:-4.0}"
@@ -104,10 +104,11 @@ if [[ "$FORMAT" == iso ]]; then
   pacman $PMF -S --needed --noconfirm mkinitcpio-archiso grub
   KVER="$(ls /usr/lib/modules | head -1)"
   cat > /etc/mkinitcpio-archiso.conf <<'MKCONF'
+# no "memdisk" hook: it is BIOS/syslinux only and needs the phram module and memdiskfind (not on ARM)
 MODULES=(loop squashfs overlay)
 BINARIES=()
 FILES=()
-HOOKS=(base udev modconf kms memdisk archiso archiso_loop_mnt block filesystems keyboard)
+HOOKS=(base udev modconf kms archiso archiso_loop_mnt block filesystems keyboard)
 MKCONF
   mkinitcpio -c /etc/mkinitcpio-archiso.conf -k "$KVER" -g /boot/initramfs-archiso.img
   KERN="$(ls /boot/Image /boot/vmlinuz-* 2>/dev/null | head -1)"

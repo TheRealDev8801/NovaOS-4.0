@@ -1,6 +1,6 @@
 name: Build NovaOS ARM64 image (experimental)
 
-# Runs when you click "Run workflow" or publish a GitHub Release (a release builds the live/installer ISOs).
+# Runs when you click "Run workflow" or publish a GitHub Release (a release builds both the live/installer ISOs and the ready-to-boot .img disk images).
 # On a release, the images are attached to that release. It is independent from the x86_64 ISO build:
 # if this experimental build fails, the ISOs are not affected.
 on:
@@ -36,7 +36,7 @@ jobs:
       - id: pick
         run: |
           ed="${{ github.event.inputs.edition || 'both' }}"
-          fm="${{ github.event.inputs.format || 'iso' }}"
+          fm="${{ github.event.inputs.format || 'both' }}"
           if [ "$ed" = "both" ]; then echo 'editions=["server","desktop"]' >> "$GITHUB_OUTPUT"
           else echo "editions=[\"$ed\"]" >> "$GITHUB_OUTPUT"; fi
           if [ "$fm" = "both" ]; then echo 'formats=["iso","img"]' >> "$GITHUB_OUTPUT"

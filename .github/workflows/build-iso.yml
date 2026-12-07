@@ -97,6 +97,49 @@ jobs:
           done
           echo "No login prompt within 10 minutes"; tail -n 60 serial.log || true; kill $QPID || true; exit 1
 
+  # Installs the ISO onto a blank virtual disk (unattended), boots the result and waits for a login prompt.
+  # Informational: it does not block the release.
+  install-test:
+    needs: [prep, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [server, desktop]
+    steps:
+      - name: Skip editions that were not built in this run
+        id: want
+        run: |
+          if echo '${{ needs.prep.outputs.editions }}' | grep -q '"${{ matrix.edition }}"'; then echo "run=yes" >> "$GITHUB_OUTPUT"; else echo "run=no" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v6
+        if: steps.want.outputs.run == 'yes'
+      - name: Work out the version
+        if: steps.want.outputs.run == 'yes'
+        run: |
+          VER="${{ github.event.inputs.version }}"
+          if [ -z "$VER" ] && [ "$GITHUB_REF_TYPE" = "tag" ]; then VER="${GITHUB_REF_NAME#v}"; fi
+          echo "VERSION=${VER:-4.0}" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v7
+        if: steps.want.outputs.run == 'yes'
+        with:
+          name: novaos-${{ matrix.edition }}
+          path: iso
+      - name: Install QEMU and UEFI firmware
+        if: steps.want.outputs.run == 'yes'
+        run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 qemu-utils ovmf xorriso
+      - name: Unattended install, then boot the installed system
+        if: steps.want.outputs.run == 'yes'
+        run: bash tools/ci-install-test.sh "$(ls iso/*.iso)" "${{ matrix.edition }}" "$VERSION"
+      - name: Keep the serial logs
+        if: ${{ always() && steps.want.outputs.run == 'yes' }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: install-test-${{ matrix.edition }}-logs
+          path: install-test/*.log
+          if-no-files-found: ignore
+          retention-days: 7
+
   # Attaches the ISOs to the release of this tag. A failed smoke test does not block it, but a failed build does.
   release:
     if: ${{ !cancelled() && github.ref_type == 'tag' && needs.build.result == 'success' }}

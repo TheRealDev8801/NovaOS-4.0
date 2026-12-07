@@ -39,6 +39,10 @@ echo "$ED" > "$PROFILE/airootfs/etc/nova-edition"
 mkdir -p "$PROFILE/airootfs/etc/systemd/system"
 for u in systemd-nsresourced.service systemd-nsresourced.socket; do ln -sf /dev/null "$PROFILE/airootfs/etc/systemd/system/$u"; done
 
+# Unattended-install unit (does nothing unless "nova.autoinstall" is on the kernel command line)
+mkdir -p "$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants"
+ln -sf /etc/systemd/system/nova-autoinstall.service "$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants/nova-autoinstall.service"
+
 # Boot splash in the live ISO too: Plymouth in the initramfs + "quiet splash" on the boot lines
 mkdir -p "$PROFILE/airootfs/etc/plymouth"
 printf '[Daemon]\nTheme=nova\nShowDelay=0\n' > "$PROFILE/airootfs/etc/plymouth/plymouthd.conf"
@@ -66,6 +70,7 @@ file_permissions+=(
   ["/usr/local/bin/nova-menu"]="0:0:755"
   ["/usr/local/bin/nova-control"]="0:0:755"
   ["/usr/local/bin/nova-welcome"]="0:0:755"
+  ["/usr/local/bin/nova-autoinstall"]="0:0:755"
 )
 PERMS
 

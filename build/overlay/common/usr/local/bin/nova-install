@@ -7,6 +7,15 @@ PKGDIR=/usr/local/share/nova/packages
 die() { echo "error: $*" >&2; exit 1; }
 ask() { local p="$1" d="${2:-}" v; read -rp "$p${d:+ [$d]}: " v; echo "${v:-$d}"; }
 
+# Unattended mode: put the answers in /etc/nova-install.conf (or $NOVA_INSTALL_CONF) as VAR=value lines:
+#   AUTO=1 DISK EDITION HOST NEWUSER PASS TZ_ LOCALE KEYMAP ENC LUKSPW EXTRA_CMDLINE
+# Any answer that is already set is not asked again.
+CONF="${NOVA_INSTALL_CONF:-/etc/nova-install.conf}"
+# shellcheck disable=SC1090
+[[ -f "$CONF" ]] && source "$CONF"
+AUTO="${AUTO:-0}"
+EXTRA_CMDLINE="${EXTRA_CMDLINE:-}"
+
 [[ $EUID -eq 0 ]] || die "run as root"
 [[ -d /sys/firmware/efi ]] || die "UEFI boot required"
 command -v pacstrap >/dev/null || die "pacstrap not found (run this from the NovaOS ISO)"
@@ -14,20 +23,22 @@ command -v pacstrap >/dev/null || die "pacstrap not found (run this from the Nov
 
 echo "== NovaOS installer =="
 lsblk -dpno NAME,SIZE,MODEL | grep -Ev 'loop|sr[0-9]' || true
-DISK=$(ask "Install to disk (e.g. /dev/nvme0n1)")
+DISK="${DISK:-$(ask "Install to disk (e.g. /dev/nvme0n1)")}"
 [[ -b $DISK ]] || die "$DISK is not a block device"
-EDITION=$(ask "Edition (desktop/gaming/server)" desktop)
+EDITION="${EDITION:-$(ask "Edition (desktop/gaming/server)" desktop)}"
 [[ -f $PKGDIR/install/$EDITION.txt ]] || die "unknown edition: $EDITION"
-HOST=$(ask "Hostname" nova)
-NEWUSER=$(ask "Username" nova)
-read -rsp "Password for $NEWUSER (also used for root): " PASS; echo
-TZ_=$(ask "Timezone" UTC)
-LOCALE=$(ask "Locale" en_US.UTF-8)
-ENC=$(ask "Encrypt the disk with LUKS? (y/n)" n)
-LUKSPW=""
-if [[ $ENC == y ]]; then read -rsp "LUKS passphrase: " LUKSPW; echo; fi
+HOST="${HOST:-$(ask "Hostname" nova)}"
+NEWUSER="${NEWUSER:-$(ask "Username" nova)}"
+if [[ -z "${PASS:-}" ]]; then read -rsp "Password for $NEWUSER (also used for root): " PASS; echo; fi
+TZ_="${TZ_:-$(ask "Timezone" UTC)}"
+LOCALE="${LOCALE:-$(ask "Locale" en_US.UTF-8)}"
+KEYMAP="${KEYMAP:-$(ask "Keyboard layout (us, fr, de, uk, es, it, be, ch...)" us)}"
+case "$KEYMAP" in uk) XKB=gb ;; *) XKB="$KEYMAP" ;; esac
+ENC="${ENC:-$(ask "Encrypt the disk with LUKS? (y/n)" n)}"
+LUKSPW="${LUKSPW:-}"
+if [[ $ENC == y && -z "$LUKSPW" ]]; then read -rsp "LUKS passphrase: " LUKSPW; echo; fi
 echo; echo "!!! ALL DATA ON $DISK WILL BE ERASED !!!"
-[[ "$(ask "Type the disk path again to confirm")" == "$DISK" ]] || die "aborted"
+if [[ "$AUTO" != 1 ]]; then [[ "$(ask "Type the disk path again to confirm")" == "$DISK" ]] || die "aborted"; fi
 
 part() { if [[ $DISK == *nvme* || $DISK == *mmcblk* ]]; then echo "${DISK}p$1"; else echo "${DISK}$1"; fi; }
 
@@ -94,6 +105,8 @@ ln -sf /usr/share/zoneinfo/$TZ_ /etc/localtime; hwclock --systohc
 sed -i 's/^#$LOCALE/$LOCALE/' /etc/locale.gen; locale-gen; echo "LANG=$LOCALE" > /etc/locale.conf
 echo "$HOST" > /etc/hostname
 useradd -m -G wheel -s /bin/bash $NEWUSER
+echo "KEYMAP=$KEYMAP" > /etc/vconsole.conf
+sed -i "s/^\( *kb_layout = \).*/\1$XKB/" /home/$NEWUSER/.config/hypr/hyprland.conf 2>/dev/null || true
 chpasswd < /root/.pw; rm -f /root/.pw
 echo '%wheel ALL=(ALL:ALL) ALL' > /etc/sudoers.d/10-wheel; chmod 440 /etc/sudoers.d/10-wheel
 sed -i '/^#\[multilib\]/,/^#Include/ s/^#//' /etc/pacman.conf
@@ -106,10 +119,11 @@ if [[ "$ENC" == "y" ]]; then
 else
   sed -i 's/^HOOKS=.*/HOOKS=(base udev plymouth autodetect modconf kms keyboard keymap consolefont block filesystems fsck)/' /etc/mkinitcpio.conf
 fi
-sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"/' /etc/default/grub
+sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="quiet splash $EXTRA_CMDLINE"/' /etc/default/grub
 sed -i 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="NovaOS"/' /etc/default/grub
 mkinitcpio -P
 grub-install --target=x86_64-efi --efi-directory=/efi --bootloader-id=NovaOS
+grub-install --target=x86_64-efi --efi-directory=/efi --removable
 grub-mkconfig -o /boot/grub/grub.cfg
 # snapper on the existing @snapshots subvolume
 umount /.snapshots; rmdir /.snapshots
@@ -124,3 +138,4 @@ rm -f /mnt/root/nova-post.sh
 umount -R /mnt
 [[ $ENC == y ]] && cryptsetup close cryptroot || true
 echo; echo "NovaOS $EDITION installed. Remove the ISO and reboot."
+if [[ "$AUTO" == 1 ]]; then echo "NOVA-INSTALL-OK"; fi

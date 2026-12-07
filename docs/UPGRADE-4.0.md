@@ -87,3 +87,9 @@ Publishing a release now builds, for each ARM64 edition (`server`, `desktop`), b
 ## ARM64: root directory ownership (fixed in build script r8)
 
 `mkfs.ext4` run under `sudo` gave the root directory of the image to the user who started sudo (uid 1001 on GitHub runners). Inside the image that uid is the `nova` user, so `/` belonged to `nova`, and systemd-tmpfiles refused to create files ("Detected unsafe path transition / (owned by 1001) -> /var"). The script now creates the filesystem with `-E root_owner=0:0` and runs `chown root:root` plus `chmod 755` on the root directory (and prints the result at the start of the build log). ARM64 images and ISOs built before r8 have this flaw: rebuild them.
+
+## Unattended install test (4.6)
+
+`tools/ci-install-test.sh <iso> <edition> <version>` boots the ISO under UEFI (OVMF) with `nova.autoinstall=<edition>` on the kernel command line. `nova-autoinstall.service` (live ISO only, inactive without that parameter) writes `/etc/nova-install.conf` and runs `nova-install` onto `/dev/vda`, prints `NOVA-INSTALL-OK` and powers off. The script then boots the installed disk and waits for a `login:` prompt on the serial console. The `install-test` job in `build-iso.yml` runs it for the server and desktop editions and keeps the serial logs as artifacts. It is informational: it does not block the release.
+
+`nova-install` also takes its answers from `/etc/nova-install.conf` (`AUTO=1 DISK EDITION HOST NEWUSER PASS TZ_ LOCALE KEYMAP ENC LUKSPW EXTRA_CMDLINE`), asks for a keyboard layout (console and Hyprland `kb_layout`), and installs the removable-path GRUB loader as a fallback.

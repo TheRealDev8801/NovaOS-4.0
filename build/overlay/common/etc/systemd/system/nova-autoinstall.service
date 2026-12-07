@@ -1,0 +1,14 @@
+[Unit]
+Description=NovaOS unattended install (only when nova.autoinstall is on the kernel command line)
+ConditionKernelCommandLine=nova.autoinstall
+After=network-online.target pacman-init.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/nova-autoinstall
+StandardOutput=journal+console
+TimeoutStartSec=0
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# CI helper: unattended install, started by nova-autoinstall.service when the kernel command line has
+# "nova.autoinstall=<edition>". It installs onto /dev/vda with fixed test settings, then powers off.
+exec > >(tee /dev/ttyS0) 2>&1
+ED="$(sed -n 's/.*nova\.autoinstall=\([a-z]*\).*/\1/p' /proc/cmdline)"
+echo "== nova-autoinstall: edition '$ED' =="
+for i in $(seq 1 90); do curl -fsS -m 5 -o /dev/null https://geo.mirror.pkgbuild.com/ && break; sleep 2; done
+cat > /etc/nova-install.conf <<CONF
+AUTO=1
+DISK=/dev/vda
+EDITION=$ED
+HOST=novatest
+NEWUSER=nova
+PASS=nova
+TZ_=UTC
+LOCALE=en_US.UTF-8
+KEYMAP=us
+ENC=n
+EXTRA_CMDLINE="console=ttyS0 nova.testboot"
+CONF
+if /usr/local/bin/nova-install; then echo "NOVA-INSTALL-OK"; else echo "NOVA-INSTALL-FAILED"; fi
+systemctl poweroff

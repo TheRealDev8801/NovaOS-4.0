@@ -127,16 +127,18 @@ jobs:
           path: iso
       - name: Install QEMU and UEFI firmware
         if: steps.want.outputs.run == 'yes'
-        run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 qemu-utils ovmf xorriso
+        run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 qemu-utils ovmf python3
       - name: Unattended install, then boot the installed system
         if: steps.want.outputs.run == 'yes'
-        run: bash tools/ci-install-test.sh "$(ls iso/*.iso)" "${{ matrix.edition }}" "$VERSION"
+        run: bash tools/ci-install-test.sh "$(ls iso/*.iso)" "${{ matrix.edition }}"
       - name: Keep the serial logs
         if: ${{ always() && steps.want.outputs.run == 'yes' }}
         uses: actions/upload-artifact@v6
         with:
           name: install-test-${{ matrix.edition }}-logs
-          path: install-test/*.log
+          path: |
+            install-test/*.log
+            install-test/*.png
           if-no-files-found: ignore
           retention-days: 7
 

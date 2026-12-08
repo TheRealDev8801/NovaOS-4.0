@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
-# CI helper: unattended install, started by nova-autoinstall.service when the kernel command line has
-# "nova.autoinstall=<edition>". It installs onto /dev/vda with fixed test settings, then powers off.
+# CI helper: unattended install, started by nova-autoinstall.service when the credential "nova.autoinstall"
+# (QEMU: -smbios type=11,value=io.systemd.credential:nova.autoinstall=<edition>) or the kernel parameter
+# "nova.autoinstall=<edition>" is present. It installs onto /dev/vda with fixed test settings, then powers off.
 exec > >(tee /dev/ttyS0) 2>&1
-ED="$(sed -n 's/.*nova\.autoinstall=\([a-z]*\).*/\1/p' /proc/cmdline)"
+echo "== nova-autoinstall started =="
+ED=""
+[[ -r "${CREDENTIALS_DIRECTORY:-/nonexistent}/nova.autoinstall" ]] && ED="$(cat "$CREDENTIALS_DIRECTORY/nova.autoinstall")"
+[[ -n "$ED" ]] || ED="$(sed -n 's/.*nova\.autoinstall=\([a-z]*\).*/\1/p' /proc/cmdline)"
+ED="${ED//[^a-z]/}"
 echo "== nova-autoinstall: edition '$ED' =="
 for i in $(seq 1 90); do curl -fsS -m 5 -o /dev/null https://geo.mirror.pkgbuild.com/ && break; sleep 2; done
 cat > /etc/nova-install.conf <<CONF

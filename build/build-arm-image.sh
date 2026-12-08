@@ -5,7 +5,7 @@
 #        and for the ISO: squashfs-tools xorriso mtools
 # Test login of the image: nova / nova  (change it! this image is meant for testing).
 set -euo pipefail
-echo "== NovaOS ARM build script r8 (img + iso, root directory owned by root) =="
+echo "== NovaOS ARM build script r9 (img + iso, EFI boot image sized to fit) =="
 
 ED="${1:?usage: build-arm-image.sh <desktop|server> [version]}"
 VER="${2:-4.0}"
@@ -186,7 +186,10 @@ if [[ "$FORMAT" == iso ]]; then
   cp "$MNT/root/BOOTAA64.EFI" "$WORK/BOOTAA64.EFI"
   rm -f "$MNT/root/BOOTAA64.EFI" "$MNT/root/grub-iso.cfg"
   mksquashfs "$MNT" "$ISODIR/arch/aarch64/airootfs.sfs" -comp xz -b 1M -noappend -wildcards -e 'boot/*' 'var/cache/pacman/pkg/*' 'tmp/*' 'proc/*' 'sys/*' 'dev/*' 'run/*'
-  truncate -s 12M "$WORK/efiboot.img"; mkfs.vfat -n NOVAEFI "$WORK/efiboot.img" >/dev/null
+  df -h "$WORK" | tail -n 1
+  EFISZ="$(stat -c %s "$WORK/BOOTAA64.EFI")"; EFIMB=$(( EFISZ / 1048576 + 8 )); (( EFIMB < 36 )) && EFIMB=36
+  echo "GRUB EFI binary: $(( EFISZ / 1024 )) KiB, EFI boot image: ${EFIMB} MiB"
+  truncate -s "${EFIMB}M" "$WORK/efiboot.img"; mkfs.vfat -F 32 -s 1 -n NOVAEFI "$WORK/efiboot.img" >/dev/null
   mmd -i "$WORK/efiboot.img" ::EFI ::EFI/BOOT
   mcopy -i "$WORK/efiboot.img" "$WORK/BOOTAA64.EFI" ::EFI/BOOT/BOOTAA64.EFI
   cp "$WORK/efiboot.img" "$ISODIR/EFI/efiboot.img"

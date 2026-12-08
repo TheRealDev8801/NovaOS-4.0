@@ -93,3 +93,11 @@ Publishing a release now builds, for each ARM64 edition (`server`, `desktop`), b
 `tools/ci-install-test.sh <iso> <edition> <version>` boots the ISO under UEFI (OVMF) with `nova.autoinstall=<edition>` on the kernel command line. `nova-autoinstall.service` (live ISO only, inactive without that parameter) writes `/etc/nova-install.conf` and runs `nova-install` onto `/dev/vda`, prints `NOVA-INSTALL-OK` and powers off. The script then boots the installed disk and waits for a `login:` prompt on the serial console. The `install-test` job in `build-iso.yml` runs it for the server and desktop editions and keeps the serial logs as artifacts. It is informational: it does not block the release.
 
 `nova-install` also takes its answers from `/etc/nova-install.conf` (`AUTO=1 DISK EDITION HOST NEWUSER PASS TZ_ LOCALE KEYMAP ENC LUKSPW EXTRA_CMDLINE`), asks for a keyboard layout (console and Hyprland `kb_layout`), and installs the removable-path GRUB loader as a fallback.
+
+## Install test: how the ISO is booted (4.6 fix)
+
+The first version booted the kernel directly (`-kernel`) and the live system could not find its CD by label (`/dev/disk/by-label/NOVAOS_4_6 device did not show up`), so both install tests timed out after 55 minutes. The test now boots the ISO the way a user does (UEFI, El Torito, systemd-boot) and triggers the install through an SMBIOS credential (`-smbios type=11,value=io.systemd.credential:nova.autoinstall=<edition>`), read by `nova-autoinstall.service`. It stops after 15 minutes without any serial output instead of waiting for the full timeout, and saves PNG screenshots of the virtual screen when something fails (artifact `install-test-<edition>-logs`).
+
+## ARM64 ISO: EFI boot image size (build script r9)
+
+`mcopy` printed "Disk full" because the 12 MiB EFI boot image was smaller than the standalone GRUB EFI binary. The image is now sized from the binary (at least 36 MiB, FAT32) and the build log prints both sizes and the free disk space.

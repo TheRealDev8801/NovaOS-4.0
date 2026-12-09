@@ -111,3 +111,7 @@ GitHub-hosted runners are ordinary virtual machines (4 CPUs, 16 GB RAM, usually 
 - `desktop-screenshots`: boots the desktop ISO under UEFI, waits for the session, presses Super+Enter (terminal), types `nova version` and `nova help`, opens the control center (Super+C) and the launcher (Super+D), and saves PNG screenshots (artifact `desktop-screenshots`). Without a GPU the session is NovaOS Lite, so there is no blur or animation: it shows the layout, wallpaper, bar, dock and theme, not Hyprland.
 
 There is no interactive desktop on a runner. To poke around yourself, boot the ISO locally with `tools/run-qemu.sh`, or in a Codespace/VM with a VNC port.
+
+## One trigger per release
+
+`build-iso.yml` no longer starts from a bare tag push. Creating a release in the GitHub UI used to fire two runs (the tag push and the release event) in the same concurrency group, and one of them was cancelled with "Canceling since a higher priority waiting request ... exists". Only `release: published` and the manual **Run workflow** button start it now, so each release makes exactly one run. To build a tag without a release, use **Run workflow** and type the version.

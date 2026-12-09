@@ -1,6 +1,6 @@
 name: Build NovaOS ISO
 
-# Runs when you: click "Run workflow", publish a GitHub Release, or push a version tag.
+# Runs when you click "Run workflow" or publish a GitHub Release (a tag pushed on its own does not start it).
 on:
   workflow_dispatch:
     inputs:
@@ -12,12 +12,10 @@ on:
       version:
         description: Version label
         default: "4.0"
-  push:
-    tags: ["v*", "[0-9]*"]
   release:
     types: [published]
 
-# Creating a release with a new tag can fire both the tag and the release event: keep only one run per tag.
+# If the same tag is published twice in a row, only the newest run is kept.
 concurrency:
   group: build-iso-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
   cancel-in-progress: true

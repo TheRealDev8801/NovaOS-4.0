@@ -18,7 +18,7 @@ on:
         options: [iso, img, both]
       version:
         description: Version label
-        default: "4.0"
+        default: "5.0"
   release:
     types: [published]
 
@@ -59,7 +59,7 @@ jobs:
         run: |
           VER="${{ github.event.inputs.version }}"
           if [ -z "$VER" ] && [ "$GITHUB_REF_TYPE" = "tag" ]; then VER="${GITHUB_REF_NAME#v}"; fi
-          echo "VERSION=${VER:-4.0}" >> "$GITHUB_ENV"
+          echo "VERSION=${VER:-5.0}" >> "$GITHUB_ENV"
       - name: Set up ARM emulation
         uses: docker/setup-qemu-action@v3
         with:

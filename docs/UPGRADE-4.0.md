@@ -115,3 +115,11 @@ There is no interactive desktop on a runner. To poke around yourself, boot the I
 ## One trigger per release
 
 `build-iso.yml` no longer starts from a bare tag push. Creating a release in the GitHub UI used to fire two runs (the tag push and the release event) in the same concurrency group, and one of them was cancelled with "Canceling since a higher priority waiting request ... exists". Only `release: published` and the manual **Run workflow** button start it now, so each release makes exactly one run. To build a tag without a release, use **Run workflow** and type the version.
+
+## NovaOS 5.0 (new generation)
+
+- **Graphical login.** Installed desktop and gaming systems enable `greetd` with the ReGreet greeter inside the `cage` kiosk compositor (`nova-greeter`), using the aurora wallpaper and the dark theme. It lists the NovaOS and NovaOS (Lite) sessions. Without a GPU render node it uses the software renderer. The live ISO still logs in as root by itself. Untested here: expect first-run fixes.
+- **NovaOS Settings** (`nova-settings`, Super+comma, or "Settings app" in the control center): a GTK4 panel with Overview, Appearance (wallpaper, kept in `~/.config/nova/wallpaper`), Network and sound (nmtui, Bluetooth, volume, brightness), Keyboard (Hyprland now, NovaOS Lite at next login), Updates and safety (update, snapshot, rollback hints, health check, drivers) and About. First version; it has only been syntax-checked.
+- **Boot logo** regenerated for 5.0 with `tools/make-boot-assets.py <version> <theme dir>`.
+- **Version defaults** are 5.0 in the build scripts and workflows; `nova version` reports 5.0.
+- Not done yet: the signed `[nova]` repository (so `nova update` can deliver NovaOS updates), a theme engine, a Store GUI.

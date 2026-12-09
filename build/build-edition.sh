@@ -5,7 +5,7 @@
 set -euo pipefail
 
 ED="${1:?usage: build-edition.sh <desktop|gaming|server> [version]}"
-VER="${2:-4.0}"
+VER="${2:-5.0}"
 case "$ED" in desktop|gaming|server) ;; *) echo "unknown edition: $ED" >&2; exit 1 ;; esac
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -71,6 +71,8 @@ file_permissions+=(
   ["/usr/local/bin/nova-control"]="0:0:755"
   ["/usr/local/bin/nova-welcome"]="0:0:755"
   ["/usr/local/bin/nova-autoinstall"]="0:0:755"
+  ["/usr/local/bin/nova-settings"]="0:0:755"
+  ["/usr/local/bin/nova-greeter"]="0:0:755"
 )
 PERMS
 

@@ -14,3 +14,5 @@ ttf-nerd-fonts-symbols-mono
 inter-font
 papirus-icon-theme
 adwaita-icon-theme
+python-gobject
+gtk4

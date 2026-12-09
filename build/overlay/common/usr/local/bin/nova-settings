@@ -1,0 +1,192 @@
+#!/usr/bin/env python3
+"""NovaOS Settings: a small GTK4 control panel (first version).
+Pages: Overview, Appearance, Network and sound, Keyboard, Updates and safety, About."""
+import os, platform, re, shutil, subprocess, sys
+import gi
+gi.require_version("Gtk", "4.0")
+from gi.repository import Gtk
+
+HOME = os.path.expanduser("~")
+WALLDIRS = ["/usr/share/backgrounds/nova", os.path.join(HOME, "Pictures")]
+LAYOUTS = ["us", "fr", "de", "uk", "es", "it", "be", "ch"]
+
+
+def run(cmd, terminal=False, title="NovaOS"):
+    """Start a command without blocking the window. terminal=True shows it in a foot window."""
+    if terminal:
+        subprocess.Popen(["foot", "-T", title, "-e", "bash", "-c", cmd + "; echo; read -rp 'Press Enter to close...'"])
+    else:
+        subprocess.Popen(cmd, shell=True)
+
+
+def os_release():
+    data = {}
+    try:
+        for line in open("/etc/os-release"):
+            if "=" in line:
+                k, v = line.rstrip("\n").split("=", 1)
+                data[k] = v.strip('"')
+    except OSError:
+        pass
+    return data
+
+
+def mem_gb():
+    try:
+        for line in open("/proc/meminfo"):
+            if line.startswith("MemTotal"):
+                return "%.1f GB" % (int(line.split()[1]) / 1048576)
+    except OSError:
+        pass
+    return "unknown"
+
+
+def edition():
+    try:
+        return open("/etc/nova-edition").read().strip()
+    except OSError:
+        return "unknown"
+
+
+def page(title):
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+    for side in ("top", "bottom", "start", "end"):
+        getattr(box, "set_margin_" + side)(24)
+    heading = Gtk.Label(label=title, xalign=0)
+    heading.add_css_class("title-1")
+    box.append(heading)
+    return box
+
+
+def row(box, text):
+    label = Gtk.Label(label=text, xalign=0, wrap=True, selectable=True)
+    box.append(label)
+    return label
+
+
+def button(box, text, callback):
+    b = Gtk.Button(label=text, halign=Gtk.Align.START)
+    b.connect("clicked", lambda *_: callback())
+    box.append(b)
+    return b
+
+
+def overview():
+    p = page("Overview")
+    rel = os_release()
+    row(p, "System: %s" % rel.get("PRETTY_NAME", "NovaOS"))
+    row(p, "Edition: %s" % edition())
+    row(p, "Kernel: %s (%s)" % (platform.release(), platform.machine()))
+    row(p, "Host name: %s" % platform.node())
+    row(p, "Memory: %s" % mem_gb())
+    free = shutil.disk_usage("/").free / 1073741824
+    row(p, "Free space on /: %.1f GB" % free)
+    row(p, "Desktop: %s" % os.environ.get("XDG_CURRENT_DESKTOP", "unknown"))
+    return p
+
+
+def set_wallpaper(path):
+    os.makedirs(os.path.join(HOME, ".config", "nova"), exist_ok=True)
+    open(os.path.join(HOME, ".config", "nova", "wallpaper"), "w").write(path)
+    subprocess.run(["pkill", "swaybg"])
+    subprocess.Popen(["swaybg", "-i", path, "-m", "fill"])
+
+
+def appearance():
+    p = page("Appearance")
+    row(p, "Wallpaper (pictures from the NovaOS set and from your Pictures folder):")
+    found = []
+    for d in WALLDIRS:
+        if os.path.isdir(d):
+            found += [os.path.join(d, f) for f in sorted(os.listdir(d)) if f.lower().endswith((".jpg", ".jpeg", ".png", ".webp"))]
+    if not found:
+        row(p, "No pictures found.")
+    for path in found:
+        button(p, os.path.basename(path), lambda pth=path: set_wallpaper(pth))
+    row(p, "Theme: NovaOS dark (navy and cyan). More themes are planned.")
+    return p
+
+
+def network_sound():
+    p = page("Network, sound and display")
+    button(p, "Wi-Fi and network (nmtui)", lambda: run("nmtui", True, "Network"))
+    button(p, "Bluetooth", lambda: run("blueman-manager"))
+    button(p, "Sound (volume, devices)", lambda: run("pavucontrol"))
+    row(p, "Brightness")
+    scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 5, 100, 5)
+    scale.set_value(60)
+    scale.set_hexpand(True)
+    scale.connect("value-changed", lambda s: subprocess.Popen(["brightnessctl", "set", "%d%%" % int(s.get_value())]))
+    p.append(scale)
+    return p
+
+
+def apply_layout(code):
+    xkb = {"uk": "gb"}.get(code, code)
+    conf = os.path.join(HOME, ".config", "hypr", "hyprland.conf")
+    if os.path.exists(conf):
+        text = open(conf).read()
+        text = re.sub(r"^(\s*kb_layout\s*=\s*).*$", r"\g<1>" + xkb, text, flags=re.M)
+        open(conf, "w").write(text)
+    subprocess.run(["hyprctl", "keyword", "input:kb_layout", xkb], stderr=subprocess.DEVNULL, stdout=subprocess.DEVNULL)
+    envfile = os.path.join(HOME, ".config", "labwc", "environment")
+    os.makedirs(os.path.dirname(envfile), exist_ok=True)
+    lines = []
+    if os.path.exists(envfile):
+        lines = [l for l in open(envfile).read().splitlines() if not l.startswith("XKB_DEFAULT_LAYOUT")]
+    lines.append("XKB_DEFAULT_LAYOUT=" + xkb)
+    open(envfile, "w").write("\n".join(lines) + "\n")
+
+
+def keyboard():
+    p = page("Keyboard")
+    row(p, "Layout for the desktop session. Hyprland applies it now; NovaOS Lite at the next login.")
+    drop = Gtk.DropDown.new_from_strings(LAYOUTS)
+    drop.set_halign(Gtk.Align.START)
+    p.append(drop)
+    button(p, "Apply", lambda: apply_layout(LAYOUTS[drop.get_selected()]))
+    row(p, "The text console keymap is set at install time (it needs administrator rights to change).")
+    return p
+
+
+def updates():
+    p = page("Updates and safety")
+    button(p, "Update the system", lambda: run("nova update", True, "NovaOS updates"))
+    button(p, "Create a snapshot now", lambda: run("nova snapshot 'from Settings'", True, "Snapshot"))
+    button(p, "List snapshots", lambda: run("nova snapshots; echo; echo 'To roll back: nova rollback <number>'", True, "Snapshots"))
+    button(p, "Check system health", lambda: run("nova doctor", True, "System health"))
+    button(p, "Install graphics drivers", lambda: run("nova drivers", True, "Graphics drivers"))
+    return p
+
+
+def about():
+    p = page("About")
+    rel = os_release()
+    row(p, rel.get("PRETTY_NAME", "NovaOS"))
+    row(p, "Built on Arch Linux. Hyprland desktop, the nova tool, snapshots and three editions.")
+    row(p, rel.get("HOME_URL", ""))
+    row(p, rel.get("DOCUMENTATION_URL", ""))
+    row(p, "Experimental software: keep backups.")
+    return p
+
+
+def on_activate(app):
+    win = Gtk.ApplicationWindow(application=app, title="NovaOS Settings", default_width=860, default_height=560)
+    stack = Gtk.Stack(hexpand=True, vexpand=True)
+    for name, title, builder in (("overview", "Overview", overview), ("appearance", "Appearance", appearance),
+                                 ("network", "Network and sound", network_sound), ("keyboard", "Keyboard", keyboard),
+                                 ("updates", "Updates and safety", updates), ("about", "About", about)):
+        stack.add_titled(builder(), name, title)
+    side = Gtk.StackSidebar(stack=stack)
+    side.set_size_request(220, -1)
+    box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+    box.append(side)
+    box.append(stack)
+    win.set_child(box)
+    win.present()
+
+
+if __name__ == "__main__":
+    app = Gtk.Application(application_id="org.novaos.Settings")
+    app.connect("activate", on_activate)
+    sys.exit(app.run(sys.argv))

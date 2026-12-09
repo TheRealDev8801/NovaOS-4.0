@@ -13,6 +13,7 @@ Super + Shift + 1..5 send window to workspace
 Super + mouse drag   move (left) / resize (right)
 Super + L            lock screen
 Super + C            NovaOS control center
+Super + ,            Settings app
 Super + X            power menu
 Super + Shift + E    log out
 Print                screenshot to clipboard

@@ -37,3 +37,8 @@ ttf-nerd-fonts-symbols-mono
 inter-font
 papirus-icon-theme
 adwaita-icon-theme
+greetd
+greetd-regreet
+cage
+python-gobject
+gtk4

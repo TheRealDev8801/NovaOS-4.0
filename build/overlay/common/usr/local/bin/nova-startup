@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Started by the session: wallpaper, floating panel, dock, notifications, tray applets, first-run welcome.
-WALL=/usr/share/backgrounds/nova/nova-aurora.jpg
+WALL="$(cat "$HOME/.config/nova/wallpaper" 2>/dev/null)"
+[[ -f "$WALL" ]] || WALL=/usr/share/backgrounds/nova/nova-aurora.jpg
 if [[ -f "$WALL" ]]; then
   swaybg -i "$WALL" -m fill >/dev/null 2>&1 &
 else

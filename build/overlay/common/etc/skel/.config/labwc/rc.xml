@@ -14,6 +14,7 @@
     <keybind key="W-Return"><action name="Execute" command="foot" /></keybind>
     <keybind key="W-d"><action name="Execute" command="fuzzel" /></keybind>
     <keybind key="W-c"><action name="Execute" command="nova-control" /></keybind>
+    <keybind key="W-comma"><action name="Execute" command="nova-settings" /></keybind>
     <keybind key="W-x"><action name="Execute" command="nova-menu" /></keybind>
     <keybind key="W-e"><action name="Execute" command="thunar" /></keybind>
     <keybind key="W-b"><action name="Execute" command="firefox" /></keybind>

@@ -84,6 +84,7 @@ echo "== NovaOS identity, theme and tools =="
 rm -f /mnt/etc/os-release
 for f in /etc/os-release /etc/issue /usr/local/bin/nova /usr/local/bin/nova-drivers /usr/local/bin/nova-session /usr/local/bin/nova-startup \
          /usr/local/bin/nova-menu /usr/local/bin/nova-control /usr/local/bin/nova-welcome \
+         /usr/local/bin/nova-settings /usr/local/bin/nova-greeter /usr/share/applications/nova-settings.desktop /etc/greetd/config.toml /etc/greetd/regreet.toml \
          /usr/share/wayland-sessions/nova.desktop /usr/share/wayland-sessions/nova-lite.desktop /usr/share/backgrounds/nova /etc/systemd/system/nova-firewall-setup.service; do
   mkdir -p "/mnt$(dirname "$f")"; cp -a "$f" "/mnt$f"
 done
@@ -131,7 +132,7 @@ snapper --no-dbus -c root create-config /
 btrfs subvolume delete /.snapshots; mkdir /.snapshots; mount -a; chmod 750 /.snapshots
 snapper --no-dbus -c root create -d "NovaOS fresh install"
 systemctl enable NetworkManager sshd snapper-timeline.timer snapper-cleanup.timer grub-btrfsd
-if [[ "$EDITION" == "server" ]]; then systemctl enable docker cockpit.socket fail2ban nova-firewall-setup.service; else systemctl enable bluetooth; fi
+if [[ "$EDITION" == "server" ]]; then systemctl enable docker cockpit.socket fail2ban nova-firewall-setup.service; else systemctl enable bluetooth greetd; fi
 POST
 arch-chroot /mnt bash /root/nova-post.sh
 rm -f /mnt/root/nova-post.sh

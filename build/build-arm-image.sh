@@ -8,7 +8,7 @@ set -euo pipefail
 echo "== NovaOS ARM build script r9 (img + iso, EFI boot image sized to fit) =="
 
 ED="${1:?usage: build-arm-image.sh <desktop|server> [version]}"
-VER="${2:-4.0}"
+VER="${2:-5.0}"
 FORMAT="${3:-img}"
 case "$FORMAT" in img|iso) ;; *) echo "format must be img or iso" >&2; exit 1 ;; esac
 ISOLABEL="NOVAOS_${VER//./_}_ARM"

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=NovaOS Settings
+Comment=System settings for NovaOS
+Exec=/usr/local/bin/nova-settings
+Icon=preferences-system
+Terminal=false
+Type=Application
+Categories=Settings;System;

@@ -11,7 +11,7 @@ on:
         options: [all, desktop, gaming, server]
       version:
         description: Version label
-        default: "4.0"
+        default: "5.0"
   release:
     types: [published]
 
@@ -47,7 +47,7 @@ jobs:
         run: |
           VER="${{ github.event.inputs.version }}"
           if [ -z "$VER" ] && [ "$GITHUB_REF_TYPE" = "tag" ]; then VER="${GITHUB_REF_NAME#v}"; fi
-          echo "VERSION=${VER:-4.0}" >> "$GITHUB_ENV"
+          echo "VERSION=${VER:-5.0}" >> "$GITHUB_ENV"
       - name: Install build tools
         run: pacman -Syu --noconfirm archiso git
       - uses: actions/checkout@v6
@@ -71,7 +71,7 @@ jobs:
         run: |
           VER="${{ github.event.inputs.version }}"
           if [ -z "$VER" ] && [ "$GITHUB_REF_TYPE" = "tag" ]; then VER="${GITHUB_REF_NAME#v}"; fi
-          echo "VERSION=${VER:-4.0}" >> "$GITHUB_ENV"
+          echo "VERSION=${VER:-5.0}" >> "$GITHUB_ENV"
       - uses: actions/download-artifact@v7
         with:
           name: novaos-${{ matrix.edition }}
@@ -117,7 +117,7 @@ jobs:
         run: |
           VER="${{ github.event.inputs.version }}"
           if [ -z "$VER" ] && [ "$GITHUB_REF_TYPE" = "tag" ]; then VER="${GITHUB_REF_NAME#v}"; fi
-          echo "VERSION=${VER:-4.0}" >> "$GITHUB_ENV"
+          echo "VERSION=${VER:-5.0}" >> "$GITHUB_ENV"
       - uses: actions/download-artifact@v7
         if: steps.want.outputs.run == 'yes'
         with:

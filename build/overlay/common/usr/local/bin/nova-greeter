@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Login screen: ReGreet inside the cage kiosk compositor. Without a GPU render node it uses the software renderer.
+export XDG_SESSION_TYPE=wayland
+if ! compgen -G "${NOVA_DRI_GLOB:-/dev/dri/renderD*}" >/dev/null; then
+  export WLR_RENDERER=pixman WLR_NO_HARDWARE_CURSORS=1
+fi
+exec cage -s -- regreet

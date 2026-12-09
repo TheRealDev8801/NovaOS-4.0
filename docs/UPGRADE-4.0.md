@@ -101,3 +101,13 @@ The first version booted the kernel directly (`-kernel`) and the live system cou
 ## ARM64 ISO: EFI boot image size (build script r9)
 
 `mcopy` printed "Disk full" because the 12 MiB EFI boot image was smaller than the standalone GRUB EFI binary. The image is now sized from the binary (at least 36 MiB, FAT32) and the build log prints both sizes and the free disk space.
+
+## Testing the ISO on a GitHub VM
+
+GitHub-hosted runners are ordinary virtual machines (4 CPUs, 16 GB RAM, usually with KVM) and have no GPU. Three jobs in `build-iso.yml` use QEMU on them:
+
+- `smoke-test`: boots each ISO directly and waits for a login prompt.
+- `install-test` (server, desktop): unattended install onto a blank virtual disk, then boots the installed system.
+- `desktop-screenshots`: boots the desktop ISO under UEFI, waits for the session, presses Super+Enter (terminal), types `nova version` and `nova help`, opens the control center (Super+C) and the launcher (Super+D), and saves PNG screenshots (artifact `desktop-screenshots`). Without a GPU the session is NovaOS Lite, so there is no blur or animation: it shows the layout, wallpaper, bar, dock and theme, not Hyprland.
+
+There is no interactive desktop on a runner. To poke around yourself, boot the ISO locally with `tools/run-qemu.sh`, or in a Codespace/VM with a VNC port.

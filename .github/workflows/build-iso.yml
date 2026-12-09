@@ -142,6 +142,33 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  # Boots the desktop ISO on the runner, presses a few keys and saves PNG screenshots of the virtual screen.
+  # Informational: look at the artifact "desktop-screenshots". It does not block the release.
+  desktop-screenshots:
+    needs: [prep, build]
+    if: ${{ contains(needs.prep.outputs.editions, 'desktop') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: novaos-desktop
+          path: iso
+      - name: Install QEMU and UEFI firmware
+        run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 qemu-utils ovmf python3
+      - name: Boot the desktop ISO and take screenshots
+        run: bash tools/ci-screenshots.sh "$(ls iso/*.iso)"
+      - uses: actions/upload-artifact@v6
+        if: ${{ always() }}
+        with:
+          name: desktop-screenshots
+          path: |
+            screenshots/*.png
+            screenshots/serial.log
+          if-no-files-found: ignore
+          retention-days: 14
+
   # Attaches the ISOs to the release of this tag. A failed smoke test does not block it, but a failed build does.
   release:
     if: ${{ !cancelled() && github.ref_type == 'tag' && needs.build.result == 'success' }}
